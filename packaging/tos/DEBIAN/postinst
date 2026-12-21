@@ -39,6 +39,30 @@ if command -v ter_share_add > /dev/null 2>&1; then
     done
 fi
 
+# Grant the service account write access to every data-volume root so the
+# server can accept save directories anywhere under /Volume<N>. This must run
+# as root (postinst): the launcher drops to the unprivileged service account,
+# which cannot change ACLs on volume roots owned by the platform user.
+#
+# The mask is raised explicitly: TOS shared folders carry a restrictive ACL
+# mask that would otherwise reduce the named-user entry to r-x.
+#
+# Note: TOS shared folders are separate btrfs subvolumes whose permissions are
+# owned by the platform. A standalone ACL on a shared-folder subvolume root is
+# not honoured by the kernel; users must grant write access to "${APPID}" in
+# the TOS shared-folder settings for those. Volume roots themselves are plain
+# directories and are fully covered here.
+if command -v ter_setfacl > /dev/null 2>&1 || command -v setfacl > /dev/null 2>&1; then
+    for device in /Volume[0-9]*; do
+        [ -d "${device}" ] || continue
+        if command -v ter_setfacl > /dev/null 2>&1; then
+            ter_setfacl -m "u:${APPID}:rwx,m::rwx" "${device}" 2>/dev/null || true
+        else
+            setfacl -m "u:${APPID}:rwx,m::rwx" "${device}" 2>/dev/null || true
+        fi
+    done
+fi
+
 # The platform-facing copy of the front end.
 chmod 755 "${APP_DIR}" "${APP_DIR}/bin" 2>/dev/null || true
 

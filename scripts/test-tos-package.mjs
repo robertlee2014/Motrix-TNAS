@@ -933,6 +933,65 @@ test('a web interface title that differs from the name is caught', async () => {
   }
 })
 
+test('postinst grants the service account write access to every volume root', async () => {
+  const source = await readFile(
+    path.join(PACKAGING_DIR, 'DEBIAN/postinst'),
+    'utf8'
+  )
+  assert.match(
+    source,
+    /for device in \/Volume\[0-9\]\*/,
+    'postinst must iterate all volume roots'
+  )
+  assert.match(
+    source,
+    /u:\$\{APPID\}:rwx,m::rwx/,
+    'postinst must raise the ACL mask so the named-user entry is effective'
+  )
+})
+
+test('the launcher discovers all writable volumes as save roots', async () => {
+  const source = await readFile(
+    path.join(PACKAGING_DIR, 'bin/motrix-tnas'),
+    'utf8'
+  )
+  assert.match(
+    source,
+    /for volume in \/Volume\[0-9\]\*/,
+    'the launcher must enumerate volume roots at runtime'
+  )
+  assert.match(
+    source,
+    /\[ -w "\$\{volume\}" \] \|\| continue/,
+    'unwritable roots must be filtered so the server still boots'
+  )
+  assert.match(
+    source,
+    /MOTRIX_ALLOWED_SAVE_DIRS="\$\{allowed:-\$\{download_root\}\}"/,
+    'the discovered roots must feed MOTRIX_ALLOWED_SAVE_DIRS'
+  )
+  assert.match(
+    source,
+    /-z "\$\{MOTRIX_ALLOWED_SAVE_DIRS:-\}"/,
+    'an explicit env override must win over discovery'
+  )
+})
+
+test('the env template does not hardcode a volume number', async () => {
+  const source = await readFile(
+    path.join(PACKAGING_DIR, 'motrix-tnas.env'),
+    'utf8'
+  )
+  const active = source
+    .split('\n')
+    .filter((line) => line.trim() && !line.trim().startsWith('#'))
+    .join('\n')
+  assert.ok(
+    !/MOTRIX_ALLOWED_SAVE_DIRS=/.test(active),
+    'the allowed roots must be discovered at runtime, not pinned in env'
+  )
+})
+
 if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href

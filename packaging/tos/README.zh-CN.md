@@ -82,12 +82,23 @@ MOTRIX_DATA_DIR=/usr/local/motrix-tnas/data PORT=16802 \
 ```
 
 启动器会在运行时解析真实卷号；若文件夹不存在，会调用平台工具 `ter_share_add` 创建，
-因此卷号不会出现在任何配置文件中。如需更换位置，
-请在 `/usr/local/motrix-tnas/motrix-tnas.env` 中同时设置两个变量：
+因此卷号不会出现在任何配置文件中。
+
+默认情况下，每个可写的 `/Volume<N>` 根目录都是允许的保存位置，
+因此 Web 界面中的文件夹选择器可以访问任意数据卷。`postinst` 以 root 身份为
+`motrix-tnas` 账号授予每个卷根的写权限；启动器在运行时根据实际可写情况
+动态生成 `MOTRIX_ALLOWED_SAVE_DIRS`。直接在卷根下新建的文件夹立即可用。
+
+TOS 共享文件夹（如 `public`、`Media`、`Download`）是独立的 btrfs 子卷，
+权限由平台管理，普通 ACL 对子卷根不生效。若需保存到这类文件夹，
+请在 TOS 的共享文件夹设置中为本应用授予写入权限。
+
+如需缩小范围，请在 `/usr/local/motrix-tnas/motrix-tnas.env` 中显式设置
+两个变量（允许列表用冒号分隔）并重启服务：
 
 ```ini
 MOTRIX_DEFAULT_SAVE_DIR=/Volume1/motrix-tnas/downloads
-MOTRIX_ALLOWED_SAVE_DIRS=/Volume1/motrix-tnas/downloads
+MOTRIX_ALLOWED_SAVE_DIRS=/Volume1:/Volume2:/Volume3
 ```
 
 ## 权限声明
@@ -197,5 +208,5 @@ pnpm run build:tos:cross -- --platform linux --arch arm64
 | 服务无法启动 | 执行 `journalctl -u motrix-tnas`；启动器会报告缺失的运行时或不可写的数据目录 |
 | 解锁界面拒绝令牌 | 读取当前文件；其他部署的令牌永远无效。多次失败后请等待一分钟 |
 | 下载被拒绝 | 所选目录不在 `MOTRIX_ALLOWED_SAVE_DIRS` 范围内；检查 `motrix-tnas.env` 中的取值 |
-| 应用无法写入共享文件夹 | 确认该文件夹存在于所选卷下，且归属于 `motrix-tnas` 账号 |
+| 选择共享文件夹提示"不可写" | TOS 共享文件夹是平台管理的 btrfs 子卷：请在 TOS 共享文件夹设置中为本应用授予写权限，或改用直接在卷根下新建的文件夹 |
 | 内置引擎无法运行 | 在目标系统上执行 `ldd /usr/local/motrix-tnas/depends/server/bin/aria2c`，确认没有缺失的库 |

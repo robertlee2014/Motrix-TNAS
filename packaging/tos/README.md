@@ -95,12 +95,27 @@ and over SMB:
 
 The launcher discovers the real volume at startup and creates the folder with
 the platform helper `ter_share_add` when it is missing, so the volume number
-never appears in any configuration file. To use a different location, set both
-variables in `/usr/local/motrix-tnas/motrix-tnas.env`:
+never appears in any configuration file.
+
+By default every writable `/Volume<N>` root is an allowed save directory, so
+the folder picker in the Web UI can reach any data volume. `postinst` grants
+the `motrix-tnas` account write access to each volume root as root, and the
+launcher builds `MOTRIX_ALLOWED_SAVE_DIRS` at runtime from the roots that are
+actually writable. Folders created directly under a volume root work
+immediately.
+
+TOS shared folders (for example `public`, `Media`, `Download`) are separate
+btrfs subvolumes whose permissions are owned by the platform. A plain ACL on
+such a subvolume is not honoured by the kernel. To save into one, grant this
+application write access in the TOS shared-folder settings.
+
+To narrow the scope, set explicit values in
+`/usr/local/motrix-tnas/motrix-tnas.env` (colon-separated for the allowed
+list) and restart the service:
 
 ```ini
 MOTRIX_DEFAULT_SAVE_DIR=/Volume1/motrix-tnas/downloads
-MOTRIX_ALLOWED_SAVE_DIRS=/Volume1/motrix-tnas/downloads
+MOTRIX_ALLOWED_SAVE_DIRS=/Volume1:/Volume2:/Volume3
 ```
 
 ## Permission declaration
@@ -217,5 +232,5 @@ package against the TOS specification before reporting success.
 | The service does not start | `journalctl -u motrix-tnas` — the launcher reports a missing runtime or unwritable data directory |
 | The unlock screen rejects the token | Read the current file; a token copied from another deployment never works. Wait one minute after repeated failures |
 | Downloads are rejected | The chosen directory is outside `MOTRIX_ALLOWED_SAVE_DIRS`; check the value in `motrix-tnas.env` |
-| The application cannot write to the shared folder | Confirm the folder exists under the selected volume and that the `motrix-tnas` account owns it |
+| Selecting a shared folder fails with "not writable" | TOS shared folders are platform-owned btrfs subvolumes: grant this application write access in the TOS shared-folder settings, or use a folder created directly under a volume root |
 | The bundled engine fails to run | Confirm `ldd /usr/local/motrix-tnas/depends/server/bin/aria2c` reports no missing library on the target system |

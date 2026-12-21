@@ -106,7 +106,28 @@ export MOTRIX_BUILTIN_PLUGIN_DIR="${SERVER_DIR}/builtin-plugins"
 # MOTRIX_DEFAULT_SAVE_DIR and MOTRIX_ALLOWED_SAVE_DIRS may already be set in
 # motrix-tnas.env; the discovered folder is only the default.
 export MOTRIX_DEFAULT_SAVE_DIR="${MOTRIX_DEFAULT_SAVE_DIR:-${download_root}}"
-export MOTRIX_ALLOWED_SAVE_DIRS="${MOTRIX_ALLOWED_SAVE_DIRS:-${download_root}}"
+
+# Allow save directories anywhere on any data volume. Discover the roots at
+# runtime (the number of volumes varies per device) and keep only those the
+# service account can actually write to: the server write-tests every allowed
+# root at startup and refuses to boot if one is not writable.
+#
+# postinst grants the ACL on each volume root as root. Here we only enumerate
+# and filter; an explicit MOTRIX_ALLOWED_SAVE_DIRS in motrix-tnas.env always
+# wins, so operators can narrow the scope if they prefer.
+if [ -z "${MOTRIX_ALLOWED_SAVE_DIRS:-}" ]; then
+    allowed=""
+    for volume in /Volume[0-9]*; do
+        [ -d "${volume}" ] || continue
+        [ -w "${volume}" ] || continue
+        if [ -z "${allowed}" ]; then
+            allowed="${volume}"
+        else
+            allowed="${allowed}:${volume}"
+        fi
+    done
+    export MOTRIX_ALLOWED_SAVE_DIRS="${allowed:-${download_root}}"
+fi
 
 # The MDXP client listener is disabled by default: browser extension pairing
 # needs a reachable address that the operator configures explicitly.
