@@ -116,6 +116,51 @@ export function rewriteWebUiTitle(html, title) {
   return replaced
 }
 
+/**
+ * Make the bundled web UI start in the language of the browser instead of
+ * the hard-coded English default.
+ *
+ * The upstream renderer initialises i18next with `lng: DEFAULT_LOCALE` where
+ * DEFAULT_LOCALE is `en-US`. Web builds skip `bootstrapRendererLocale()`, and
+ * the unlock page mounts before `LanguageSync` can read the saved setting, so
+ * on a TOS device the first screen is always English even when the stored
+ * preference (or the NAS UI language) is Chinese.
+ *
+ * We do not touch upstream sources. The compiled renderer is a copy inside the
+ * package payload, so we patch that copy at pack time. After minification the
+ * default and fallback locale share one variable, emitted as
+ * `Lr=`en-US`,Rr=Lr`; the variable name is not stable across builds, so the
+ * rewrite matches the *shape* and keeps the two variables tied together.
+ *
+ * Only zh/en are mapped here because those are the two locales bundled
+ * synchronously; any other language still falls back to English at startup
+ * and is corrected by LanguageSync once the app is unlocked.
+ */
+export function patchWebUiDefaultLocale(script) {
+  const followBrowser =
+    '(()=>{try{return String(navigator.language||"").toLowerCase().startsWith("zh")?"zh-CN":"en-US"}catch{return"en-US"}})()'
+  // Idempotent: an already-patched bundle carries the browser-language IIFE.
+  if (script.includes(followBrowser)) return script
+  const pattern = /(\w+)=`en-US`,(\w+)=\1/g
+  const count = [...script.matchAll(pattern)].length
+  if (count !== 1)
+    throw new Error(
+      `expected exactly one default-locale definition in the web bundle, ` +
+        `found ${count}`
+    )
+  return script.replace(pattern, `$1=${followBrowser},$2=$1`)
+}
+
+/**
+ * Point the document's `lang` attribute at the browser language as well.
+ * Kept in sync with patchWebUiDefaultLocale so the semantic language and the
+ * i18next language agree from the first frame.
+ */
+export function patchWebUiHtmlLocale(html) {
+  if (!html.includes('<html lang="en-US">')) return html
+  return html.replace('<html lang="en-US">', '<html lang="">')
+}
+
 function toLf(buffer) {
   return Buffer.from(
     buffer.toString('binary').replace(/\r\n/g, '\n'),
@@ -413,8 +458,26 @@ export async function prepareTosProject({
       if (!indexBytes) continue
       await writeFile(
         indexPath,
-        rewriteWebUiTitle(indexBytes.toString('utf8'), webUiTitle)
+        patchWebUiHtmlLocale(
+          rewriteWebUiTitle(indexBytes.toString('utf8'), webUiTitle)
+        )
       )
+      // Patch the compiled i18next default so the first screen (including the
+      // pre-auth unlock page) follows the browser language. The bundle name is
+      // content-hashed, so discover it rather than hard-coding it.
+      const assetsDir = path.join(target, 'assets')
+      const bundles = (await readdir(assetsDir).catch(() => [])).filter(
+        (name) => /^app-root-.*\.js$/.test(name)
+      )
+      if (bundles.length === 0)
+        throw new Error(`no app-root bundle found in ${assetsDir}`)
+      for (const name of bundles) {
+        const bundlePath = path.join(assetsDir, name)
+        await writeFile(
+          bundlePath,
+          patchWebUiDefaultLocale(await readFile(bundlePath, 'utf8'))
+        )
+      }
     }
     run('tar', [
       '-cjf',

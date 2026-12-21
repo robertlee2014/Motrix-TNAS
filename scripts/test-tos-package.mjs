@@ -26,6 +26,8 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import {
   normalizeLineEndings,
+  patchWebUiDefaultLocale,
+  patchWebUiHtmlLocale,
   rewriteWebUiTitle,
   specializeControl,
 } from './build-tos-package.mjs'
@@ -852,6 +854,47 @@ test('a document without a title is reported', () => {
     () => rewriteWebUiTitle('<html><head></head></html>', 'Motrix for TNAS'),
     /no <title> element/
   )
+})
+
+test('the compiled web i18next default follows the browser language', () => {
+  // Shape taken from the minified renderer bundle: default and fallback share
+  // one minified variable (names vary between builds).
+  const script =
+    'const Ir=Pr.map(x=>x),Lr=`en-US`,Rr=Lr,zr=new Map;init({lng:Lr,fallbackLng:Rr})'
+  const patched = patchWebUiDefaultLocale(script)
+  assert.ok(
+    !patched.includes('Lr=`en-US`'),
+    'the hard-coded English default must be gone'
+  )
+  assert.ok(
+    patched.includes('navigator.language'),
+    'the default must be derived from navigator.language'
+  )
+  assert.ok(
+    patched.includes('Rr=Lr'),
+    'fallback must stay tied to the default variable'
+  )
+  assert.ok(patched.includes('init({lng:Lr,fallbackLng:Rr})'))
+  // Idempotent: a second pass must not throw or change the result.
+  assert.equal(patchWebUiDefaultLocale(patched), patched)
+})
+
+test('an unexpected bundle shape is reported instead of silently skipped', () => {
+  assert.throws(
+    () => patchWebUiDefaultLocale('const Lr=`fr`,Rr=Lr;'),
+    /exactly one default-locale definition/
+  )
+  assert.throws(
+    () => patchWebUiDefaultLocale('const a=`en-US`,b=a,c=`en-US`,d=c;'),
+    /exactly one default-locale definition/
+  )
+})
+
+test('the document lang attribute is neutralised for browser detection', () => {
+  const html = '<html lang="en-US"><head><title>Motrix</title></head></html>'
+  const patched = patchWebUiHtmlLocale(html)
+  assert.ok(patched.includes('<html lang="">'))
+  assert.equal(patchWebUiHtmlLocale(patched), patched)
 })
 
 test('a web interface title that differs from the name is caught', async () => {
