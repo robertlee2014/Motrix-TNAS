@@ -1,0 +1,14 @@
+Package: motrix-tnas
+Version: 2.7.1
+Architecture: amd64
+Section: net
+Priority: optional
+Maintainer: Robert Lee <agalwood.net@gmail.com>
+Depends: libc6 (>= 2.35), systemd
+Description: Motrix for TNAS - download manager for TOS 7
+ A clean, full-featured download manager for HTTP, FTP, BitTorrent and
+ magnet links. This package installs the Motrix server, its web interface and
+ the bundled download engine as a native TOS 7 service.
+ .
+ The Node.js runtime and the aria2 engine are bundled inside the package, so
+ no dependency is downloaded at install time.

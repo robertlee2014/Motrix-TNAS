@@ -1,0 +1,34 @@
+#!/bin/bash
+# Post-removal: clean up what this package owns.
+#
+# $1 = "remove" | "purge" | "upgrade" | "failed-upgrade"
+#
+# This script performs no network operations.
+set -e
+
+APPID="motrix-tnas"
+APP_DIR="/usr/local/${APPID}"
+
+systemctl daemon-reload 2>/dev/null || true
+
+if [ "$1" = "purge" ]; then
+    # The service account is removed by the platform. Do not call userdel here.
+
+    # The whole application directory is package-owned and is removed here.
+    # dpkg already deleted the packaged files, but the front end extracted
+    # from webui.bz2 and the runtime state are not part of the package file
+    # list, so they survive dpkg and would otherwise be left behind.
+    #
+    # The shared download folder lives on the data volume at
+    # /Volume<N>/<appid>/ and is NOT inside this directory. User data is
+    # never deleted here.
+    rm -rf "${APP_DIR}" 2>/dev/null || true
+
+    # The service unit lives under the application directory and is removed by
+    # dpkg together with the payload. Never hardcode /etc/systemd/system paths.
+    systemctl disable "${APPID}.service" 2>/dev/null || true
+
+    systemctl daemon-reload 2>/dev/null || true
+fi
+
+exit 0

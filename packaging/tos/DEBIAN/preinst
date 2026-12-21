@@ -1,0 +1,15 @@
+#!/bin/bash
+# Pre-installation: prepare the writable directories before the payload lands.
+#
+# The dedicated service account named in config.ini ("user") is created by the
+# TOS platform during installation. It must NOT be created here.
+#
+# This script performs no network operations.
+set -e
+
+APPID="motrix-tnas"
+APP_DIR="/usr/local/${APPID}"
+
+mkdir -p "${APP_DIR}/data" "${APP_DIR}/logs"
+
+exit 0

@@ -1,0 +1,137 @@
+#!/bin/bash
+# Motrix launcher for TOS 7.
+#
+# Resolves the runtime paths, discovers the shared download folder and execs
+# the bundled Node.js runtime with the Motrix server entry point.
+#
+# Every path the application writes to lives under the application directory,
+# so the systemd unit can keep the rest of the filesystem read-only.
+set -euo pipefail
+umask 077
+
+APPID="motrix-tnas"
+APP_DIR="/usr/local/${APPID}"
+SERVER_DIR="${APP_DIR}/depends/server"
+NODE_BIN="${APP_DIR}/depends/node/bin/node"
+DATA_DIR="${APP_DIR}/data"
+
+if [ ! -x "${NODE_BIN}" ]; then
+    echo "Motrix: bundled Node.js runtime is missing at ${NODE_BIN}" >&2
+    exit 1
+fi
+if [ ! -f "${SERVER_DIR}/dist/server/index.mjs" ]; then
+    echo "Motrix: server payload is missing at ${SERVER_DIR}" >&2
+    exit 1
+fi
+
+# --- Download roots ---------------------------------------------------------
+# TOS resolves /usr/local/<appid>/ onto the volume the user selected, so the
+# volume number is only known at runtime. Discover the shared download folder
+# instead of hardcoding a /Volume* path into any configuration file.
+#
+# The application volume is preferred: TOS creates the shared folder next to
+# the application on the volume the user chose for it.
+resolve_download_root() {
+    local app_real apps_root volume_root candidate
+    app_real="$(readlink -f "${APP_DIR}" 2>/dev/null || true)"
+    if [ -n "${app_real}" ]; then
+        # The platform maps the application directory onto
+        # /Volume<N>/@apps/<appid>/, so the shared folder that sits beside
+        # @apps belongs to the same volume.
+        apps_root="$(dirname "${app_real}")"
+        volume_root="$(dirname "${apps_root}")"
+        if [ "$(basename "${apps_root}")" = "@apps" ]; then
+            candidate="${volume_root}/${APPID}/downloads"
+            if [ -d "${candidate}" ]; then
+                printf '%s' "${candidate}"
+                return 0
+            fi
+        fi
+    fi
+    for candidate in /Volume[0-9]*/"${APPID}"/downloads; do
+        if [ -d "${candidate}" ]; then
+            printf '%s' "${candidate}"
+            return 0
+        fi
+    done
+    # Fall back to a folder inside the application directory when the shared
+    # folder has not been provisioned yet.
+    printf '%s' "${DATA_DIR}/downloads"
+}
+
+download_root="$(resolve_download_root)"
+
+# The shared folder is created by the platform when the package declares one.
+# When it is missing the application creates it through the platform helper,
+# which also grants the service account access.
+if [ ! -d "${download_root}" ]; then
+    if command -v ter_share_add > /dev/null 2>&1; then
+        app_real="$(readlink -f "${APP_DIR}" 2>/dev/null || true)"
+        apps_root="$(dirname "${app_real}")"
+        volume_root="$(dirname "${apps_root}")"
+        device="$(basename "${volume_root}")"
+        case "${device}" in
+            Volume[0-9]*)
+                ter_share_add -name "${APPID}" -owner "${APPID}" \
+                    -device "${device}" > /dev/null 2>&1 || true
+                ;;
+        esac
+        mkdir -p "${volume_root}/${APPID}/downloads" 2>/dev/null || true
+    fi
+fi
+mkdir -p "${download_root}" 2>/dev/null || true
+
+# The platform refuses ownership changes, so access is granted with an ACL.
+if command -v ter_setfacl > /dev/null 2>&1; then
+    ter_setfacl -m "u:${APPID}:rwx" "${download_root}" 2>/dev/null || true
+elif command -v setfacl > /dev/null 2>&1; then
+    setfacl -m "u:${APPID}:rwx" "${download_root}" 2>/dev/null || true
+fi
+
+# --- Runtime environment ----------------------------------------------------
+export NODE_ENV=production
+export PATH="${APP_DIR}/depends/node/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+export HOME="${DATA_DIR}/home"
+export TMPDIR="${DATA_DIR}/tmp"
+
+export MOTRIX_DATA_DIR="${DATA_DIR}"
+export MOTRIX_TEMP_DIR="${DATA_DIR}/tmp"
+export MOTRIX_PLUGIN_DIR="${DATA_DIR}/plugins"
+export MOTRIX_EXTRA_DIR="${SERVER_DIR}/extra"
+export MOTRIX_ARIA2_BIN="${SERVER_DIR}/bin/aria2c"
+export MOTRIX_FINALIZE_FS_BIN="${SERVER_DIR}/bin/motrix-finalize-fs"
+export MOTRIX_RENDERER_DIR="${SERVER_DIR}/dist/renderer-web"
+export MOTRIX_BUILTIN_PLUGIN_DIR="${SERVER_DIR}/builtin-plugins"
+
+# MOTRIX_DEFAULT_SAVE_DIR and MOTRIX_ALLOWED_SAVE_DIRS may already be set in
+# motrix-tnas.env; the discovered folder is only the default.
+export MOTRIX_DEFAULT_SAVE_DIR="${MOTRIX_DEFAULT_SAVE_DIR:-${download_root}}"
+export MOTRIX_ALLOWED_SAVE_DIRS="${MOTRIX_ALLOWED_SAVE_DIRS:-${download_root}}"
+
+# The MDXP client listener is disabled by default: browser extension pairing
+# needs a reachable address that the operator configures explicitly.
+export MOTRIX_MDXP_HOST="${MOTRIX_MDXP_HOST:-127.0.0.1}"
+
+mkdir -p "${HOME}" "${TMPDIR}" "${MOTRIX_PLUGIN_DIR}" 2>/dev/null || true
+
+# --- Operator token ---------------------------------------------------------
+# The server reads the operator token from a file and mints a random one when
+# the file is missing. The distribution ships a known default so that a fresh
+# installation can be unlocked straight away. An existing token is never
+# overwritten, so a password chosen by the operator survives every restart and
+# every upgrade.
+#
+# The variable is deliberately not the upstream MOTRIX_OPERATOR_TOKEN: that one
+# would pin the credential for good, because the server would then keep it in
+# memory only and refuse every attempt to change it. This variable only seeds
+# the file on the first start.
+DEFAULT_OPERATOR_TOKEN="${MOTRIX_TOS_DEFAULT_TOKEN:-tnastnas}"
+TOKEN_FILE="${MOTRIX_DATA_DIR}/operator-token"
+if [ ! -s "${TOKEN_FILE}" ]; then
+    printf '%s' "${DEFAULT_OPERATOR_TOKEN}" > "${TOKEN_FILE}" 2>/dev/null || true
+    chmod 600 "${TOKEN_FILE}" 2>/dev/null || true
+fi
+
+# exec replaces this shell, so the Node.js process becomes the service main
+# process and receives SIGTERM directly for a graceful shutdown.
+exec "${NODE_BIN}" "${SERVER_DIR}/dist/server/index.mjs"

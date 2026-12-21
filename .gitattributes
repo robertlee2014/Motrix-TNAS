@@ -22,6 +22,16 @@ scripts/sign-macos.mjs text eol=lf
 build/entitlements.safari.plist text eol=lf
 build/app.motrix.safari.bootstrap.plist text eol=lf
 
+# TOS 7 packaging. The Deb payload is parsed by systemd, dash and the TOS
+# metadata parser on a Linux target, so CRLF line endings would break the
+# service unit, the lifecycle scripts and the language file. Keep LF.
+packaging/tos/** text eol=lf
+packaging/tos/images/icons/*.svg text eol=lf
+scripts/build-tos-package.mjs text eol=lf
+scripts/verify-tos-package.mjs text eol=lf
+scripts/test-tos-package.mjs text eol=lf
+scripts/tos-runtime.lock.json text eol=lf
+
 # Old-engine fixture bytes are intentional. aria2 appends a TAB to mirror
 # URI lines; retain that serialized syntax and prevent checkout conversion.
 tests/fixtures/legacy-v1/generated/** -text

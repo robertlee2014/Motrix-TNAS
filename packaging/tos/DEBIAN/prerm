@@ -1,0 +1,31 @@
+#!/bin/bash
+# Pre-removal: stop the service before the payload is removed.
+#
+# $1 = "remove" | "upgrade" | "deconfigure" | "failed-upgrade"
+#
+# This script performs no network operations.
+set -e
+
+APPID="motrix-tnas"
+
+case "$1" in
+    remove|deconfigure)
+        # Stop the service first so the server shuts down gracefully and the
+        # engine session is saved.
+        systemctl stop "${APPID}.service" 2>/dev/null || true
+
+        # Then stop any residual process still running as the service account.
+        pkill -u "${APPID}" 2>/dev/null || true
+        sleep 1
+
+        systemctl disable "${APPID}.service" 2>/dev/null || true
+        ;;
+    upgrade|failed-upgrade)
+        # Leave the service enabled: the new version's postinst re-enables and
+        # restarts it, so an upgrade never leaves the app stopped.
+        ;;
+    *)
+        ;;
+esac
+
+exit 0

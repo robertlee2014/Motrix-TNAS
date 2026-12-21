@@ -94,7 +94,17 @@
     "build:fnos": "node scripts/build-fnos-package.mjs",
     "prepare:synology": "node scripts/prepare-synology-project.mjs",
     "verify:synology": "node scripts/verify-synology-package.mjs",
-    "build:synology": "node scripts/build-synology-package.mjs"
+    "build:synology": "node scripts/build-synology-package.mjs",
+    "prepare:tos": "node scripts/build-tos-package.mjs --stage-only",
+    "verify:tos": "node scripts/verify-tos-package.mjs",
+    "verify:tos:abi": "node scripts/verify-tos-abi.mjs",
+    "build:tos": "node scripts/build-tos-package.mjs",
+    "build:tos:cross": "node scripts/ensure-server-finalize-fs-cross.mjs",
+    "install:tos": "node scripts/install-tos-device.mjs install",
+    "install:tos:status": "node scripts/install-tos-device.mjs status",
+    "install:tos:verify": "node scripts/install-tos-device.mjs verify",
+    "install:tos:uninstall": "node scripts/install-tos-device.mjs uninstall",
+    "test:tos": "node scripts/test-tos-package.mjs && node scripts/test-tos-device.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "~2.6.11",

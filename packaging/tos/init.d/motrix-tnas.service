@@ -1,0 +1,52 @@
+[Unit]
+Description=Motrix for TNAS
+Documentation=https://motrix.app
+After=network.target
+StartLimitBurst=5
+StartLimitIntervalSec=60
+
+[Service]
+Type=simple
+User=motrix-tnas
+# Group is deliberately omitted. The platform creates the service account but
+# not a group of the same name, so naming one here makes systemd abort with
+# "Failed to determine group credentials" (status 216/GROUP). Without it
+# systemd uses the primary group the platform assigned to the account.
+WorkingDirectory=/usr/local/motrix-tnas
+ExecStart=/usr/local/motrix-tnas/bin/motrix-tnas
+EnvironmentFile=/usr/local/motrix-tnas/motrix-tnas.env
+TimeoutStartSec=60
+TimeoutStopSec=30
+KillSignal=SIGTERM
+
+# Security hardening.
+#
+# ProtectSystem=full keeps /etc, /boot and /usr read-only for the service, so
+# the application can never modify system binaries or configuration. "strict"
+# is not used because it would also make /Volume* read-only, and the shared
+# download folder lives on a user-selected data volume.
+#
+# PrivateTmp is intentionally NOT enabled: TOS resolves /var/api through
+# /tmp/api, and an isolated /tmp breaks that platform path.
+#
+# MemoryDenyWriteExecute is intentionally NOT enabled: the bundled Node.js
+# runtime needs writable-executable memory for its JIT compiler.
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RemoveIPC=true
+SystemCallArchitectures=native
+
+# Only the application data and log directories are writable inside /usr.
+ReadWritePaths=/usr/local/motrix-tnas/data /usr/local/motrix-tnas/logs
+
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,67 @@
+#!/bin/bash
+# Post-installation: set permissions, extract the web bundle, register and
+# start the service.
+#
+# $1 = "configure" on both a fresh install and an upgrade; $2 holds the
+# previously installed version on an upgrade.
+#
+# This script performs no network operations.
+set -e
+
+APPID="motrix-tnas"
+APP_DIR="/usr/local/${APPID}"
+
+# Writable runtime directories. Tolerate a partially provisioned volume.
+mkdir -p "${APP_DIR}/data" "${APP_DIR}/logs" 2>/dev/null || true
+
+# The platform owns the service account and refuses ownership changes, so the
+# access is granted with an ACL entry instead. Without it the service cannot
+# write its own data directory and exits with EACCES.
+if command -v ter_setfacl > /dev/null 2>&1; then
+    ter_setfacl -m "u:${APPID}:rwx" "${APP_DIR}/data" "${APP_DIR}/logs" 2>/dev/null || true
+elif command -v setfacl > /dev/null 2>&1; then
+    setfacl -m "u:${APPID}:rwx" "${APP_DIR}/data" "${APP_DIR}/logs" 2>/dev/null || true
+fi
+
+# The user visible download folder is a shared folder, which the platform
+# exposes in the file manager and over SMB. The volume is chosen by the
+# platform, so it is not known while the package is built.
+if command -v ter_share_add > /dev/null 2>&1; then
+    for device in /Volume*; do
+        [ -d "${device}" ] || continue
+        if ter_share_add -name "${APPID}" -owner "${APPID}" \
+            -device "$(basename "${device}")" > /dev/null 2>&1; then
+            mkdir -p "${device}/${APPID}/downloads" 2>/dev/null || true
+            ter_setfacl -m "u:${APPID}:rwx" \
+                "${device}/${APPID}/downloads" 2>/dev/null || true
+            break
+        fi
+    done
+fi
+
+# The platform-facing copy of the front end.
+chmod 755 "${APP_DIR}" "${APP_DIR}/bin" 2>/dev/null || true
+
+# The web bundle is the platform-facing copy of the front end.
+if [ -f "${APP_DIR}/webui.bz2" ]; then
+    (cd "${APP_DIR}" && tar -xjf webui.bz2 2>/dev/null) || true
+fi
+
+case "$1" in
+    configure)
+        if [ -n "$2" ]; then
+            # Upgrade from version $2. The data directory is intentionally kept:
+            # it holds the task database, settings and the operator token.
+            # Add format migrations here when an on-disk format changes.
+            echo "${APPID}: upgrading from version $2, keeping existing data"
+        fi
+        systemctl daemon-reload 2>/dev/null || true
+        systemctl enable "${APPID}.service" 2>/dev/null || true
+        systemctl restart "${APPID}.service" 2>/dev/null || true
+        ;;
+    *)
+        ;;
+esac
+
+echo "${APPID} installed successfully."
+exit 0
