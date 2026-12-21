@@ -218,6 +218,7 @@ export async function verifyTosPayload({
     `images/icons/${appid}.svg`,
     `bin/${appid}`,
     `init.d/${appid}.service`,
+    `nginx/${appid}.conf`,
     'webui.bz2',
     'depends/node/bin/node',
     'depends/server/dist/server/index.mjs',
@@ -239,6 +240,7 @@ export async function verifyTosPayload({
     'config.ini',
     `${appid}.lang`,
     `init.d/${appid}.service`,
+    `nginx/${appid}.conf`,
     `bin/${appid}`,
     ...['preinst', 'postinst', 'prerm', 'postrm'].map(
       (name) => `DEBIAN/${name}`
@@ -307,8 +309,17 @@ export async function verifyTosPayload({
         fail('config.ini package must match the Debian package name')
       if (config.user !== appid)
         fail('config.ini user must match the service account')
-      if (config.path && !config.path.includes('${ip}'))
-        fail('config.ini path must use the ${ip} placeholder')
+      // A path is either a full URL using the ${ip} placeholder (port mode) or
+      // a platform route such as /<app_id>/ resolved by the nginx fragment
+      // installed in conf.d (route mode).
+      if (
+        config.path &&
+        !config.path.includes('${ip}') &&
+        !/^\/[a-zA-Z0-9_/-]*\/$/.test(config.path)
+      )
+        fail(
+          'config.ini path must use the ${ip} placeholder or be a /<route>/ path'
+        )
       if (Array.isArray(config.category) && config.category.length > 3)
         fail('config.ini may declare at most 3 categories')
       if (config.version && !/^\d+(\.\d+){0,2}$/.test(config.version))

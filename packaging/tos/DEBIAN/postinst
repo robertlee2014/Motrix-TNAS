@@ -71,6 +71,29 @@ if [ -f "${APP_DIR}/webui.bz2" ]; then
     (cd "${APP_DIR}" && tar -xjf webui.bz2 2>/dev/null) || true
 fi
 
+# Install the platform nginx route so the UI is reachable at
+# http://<nas>:8181/motrix-tnas/ as well as directly on port 16802. The source
+# file ships inside the payload; copy it to the include directory owned by the
+# platform nginx. Do not reload a broken configuration: validate first, and
+# never let a missing/non-TOS nginx abort the package install.
+NGINX_ROUTE="${APP_DIR}/nginx/${APPID}.conf"
+NGINX_INCLUDED="/etc/nginx/conf.d/${APPID}.conf"
+# Remove any ad-hoc probe fragment from earlier manual testing so there is
+# exactly one location block for this path.
+rm -f "/etc/nginx/conf.d/${APPID}-probe.conf" 2>/dev/null || true
+if [ -f "${NGINX_ROUTE}" ] && command -v nginx > /dev/null 2>&1; then
+    cp "${NGINX_ROUTE}" "${NGINX_INCLUDED}" 2>/dev/null || true
+    chmod 644 "${NGINX_INCLUDED}" 2>/dev/null || true
+    if nginx -t > /dev/null 2>&1; then
+        nginx -s reload 2>/dev/null || true
+    else
+        # Roll back our fragment so a bad include never breaks the platform.
+        rm -f "${NGINX_INCLUDED}" 2>/dev/null || true
+        nginx -t > /dev/null 2>&1 && nginx -s reload 2>/dev/null || true
+        echo "${APPID}: nginx route failed validation, skipped" >&2
+    fi
+fi
+
 case "$1" in
     configure)
         if [ -n "$2" ]; then

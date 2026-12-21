@@ -29,6 +29,16 @@ if [ "$1" = "purge" ]; then
     systemctl disable "${APPID}.service" 2>/dev/null || true
 
     systemctl daemon-reload 2>/dev/null || true
+
+    # Remove the platform nginx route fragment installed by postinst. Only
+    # delete the file we own; never touch fragments belonging to other apps.
+    NGINX_INCLUDED="/etc/nginx/conf.d/${APPID}.conf"
+    if [ -f "${NGINX_INCLUDED}" ]; then
+        rm -f "${NGINX_INCLUDED}" 2>/dev/null || true
+        if command -v nginx > /dev/null 2>&1 && nginx -t > /dev/null 2>&1; then
+            nginx -s reload 2>/dev/null || true
+        fi
+    fi
 fi
 
 exit 0

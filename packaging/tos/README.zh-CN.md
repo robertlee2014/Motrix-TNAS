@@ -36,11 +36,17 @@ pnpm run install:tos -- --host 192.168.3.50 --platform x86_64
 
 ## 访问应用
 
-点击桌面图标会在新标签页打开 Web 界面：
+点击桌面图标会通过平台 nginx 路由在新标签页打开 Web 界面：
 
 ```text
-http://<nas-ip>:16802/
+http://<nas-ip>:8181/motrix-tnas/
 ```
+
+安装时安装包会把 `nginx/motrix-tnas.conf` 放进 `/etc/nginx/conf.d/`，卸载时移除。
+该路由把请求代理到服务端，服务端仍监听 `16802` 端口，因此
+`http://<nas-ip>:16802/` 作为直连入口依然可用。之所以用反向代理而非平台 socket
+模式，是因为上游 NAS 身份枚举是封闭的、TOS 又没有会话校验 API；普通代理无需改动
+上游源码。该路由**不会**继承 TOS 登录态，Web UI 仍需用操作者令牌解锁。
 
 应用使用**操作者令牌（operator token）**保护自身控制面，它是解锁 Web UI 的凭据。
 
@@ -105,7 +111,8 @@ MOTRIX_ALLOWED_SAVE_DIRS=/Volume1:/Volume2:/Volume3
 
 | 权限 | 用途说明 |
 |---|---|
-| 网络：端口 `16802` | Web 界面、操作者 API 与事件流 |
+| 网络：端口 `8181`（平台 nginx） | Web 界面路由 `/motrix-tnas/`，代理到应用 |
+| 网络：端口 `16802` | Web 界面、操作者 API 与事件流（直连入口） |
 | 网络：端口 `16801` | MDXP 客户端配对监听（默认仅监听本机） |
 | 文件系统：`/usr/local/motrix-tnas/data` | 任务数据库、设置、操作者令牌、插件状态 |
 | 文件系统：`/usr/local/motrix-tnas/logs` | 轮转的应用日志 |

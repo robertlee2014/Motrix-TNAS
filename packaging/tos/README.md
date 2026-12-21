@@ -41,11 +41,21 @@ The full guide, including the uninstall and the acceptance checklist, is in
 
 ## Accessing the application
 
-The desktop icon opens the web interface in a new browser tab:
+The desktop icon opens the web interface in a new browser tab through the
+platform nginx route:
 
 ```text
-http://<nas-ip>:16802/
+http://<nas-ip>:8181/motrix-tnas/
 ```
+
+The package installs `nginx/motrix-tnas.conf` into `/etc/nginx/conf.d/` at
+install time and removes it on purge. The route proxies to the server, which
+still listens on port `16802`, so `http://<nas-ip>:16802/` also keeps working
+as a direct entry point. The route is used instead of the platform socket
+mode because the upstream NAS identity schema is a closed enum and TOS exposes
+no session-validation API; a plain proxy leaves the upstream source untouched.
+The route does **not** inherit the TOS login session — the Web UI is still
+unlocked with its own operator token.
 
 The application protects its own control plane with an **operator token**, a
 machine-owner credential that unlocks the Web UI.
@@ -122,7 +132,8 @@ MOTRIX_ALLOWED_SAVE_DIRS=/Volume1:/Volume2:/Volume3
 
 | Permission | Justification |
 |---|---|
-| Network: Port `16802` | Web interface, operator API and event stream |
+| Network: Port `8181` (platform nginx) | Web interface route `/motrix-tnas/`, proxied to the app |
+| Network: Port `16802` | Web interface, operator API and event stream (direct entry) |
 | Network: Port `16801` | MDXP client pairing listener (loopback by default) |
 | File System: `/usr/local/motrix-tnas/data` | Task database, settings, operator token, plugin state. Access is granted with an ACL entry, because TOS refuses ownership changes |
 | File System: `/usr/local/motrix-tnas/logs` | Rotated application logs |

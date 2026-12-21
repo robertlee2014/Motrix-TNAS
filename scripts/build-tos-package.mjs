@@ -354,6 +354,7 @@ export async function prepareTosProject({
     await mkdir(path.join(staging, 'DEBIAN'), { recursive: true })
     await mkdir(path.join(payload, 'bin'), { recursive: true })
     await mkdir(path.join(payload, 'init.d'), { recursive: true })
+    await mkdir(path.join(payload, 'nginx'), { recursive: true })
     await mkdir(path.join(payload, 'images/icons'), { recursive: true })
     await mkdir(path.join(payload, 'depends/node/bin'), { recursive: true })
     await mkdir(path.join(payload, 'depends/server'), { recursive: true })
@@ -380,6 +381,10 @@ export async function prepareTosProject({
     await cp(
       path.join(PACKAGING_DIR, 'init.d', `${appid}.service`),
       path.join(payload, 'init.d', `${appid}.service`)
+    )
+    await cp(
+      path.join(PACKAGING_DIR, 'nginx', `${appid}.conf`),
+      path.join(payload, 'nginx', `${appid}.conf`)
     )
     await cp(
       path.join(PACKAGING_DIR, `${appid}.env`),
@@ -525,6 +530,7 @@ export async function prepareTosProject({
       `${appid}.lang`,
       `${appid}.env`,
       'init.d',
+      'nginx',
       'images',
       'bin',
     ]) {

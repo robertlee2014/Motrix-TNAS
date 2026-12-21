@@ -104,6 +104,7 @@ async function createPackageTree({ arch = 'x64' } = {}) {
   const controlRoot = path.join(root, 'DEBIAN')
   await mkdir(path.join(payloadRoot, 'bin'), { recursive: true })
   await mkdir(path.join(payloadRoot, 'init.d'), { recursive: true })
+  await mkdir(path.join(payloadRoot, 'nginx'), { recursive: true })
   await mkdir(path.join(payloadRoot, 'images/icons'), { recursive: true })
   await mkdir(path.join(payloadRoot, 'depends/node/bin'), { recursive: true })
   await mkdir(path.join(payloadRoot, 'depends/server/dist/server'), {
@@ -137,6 +138,10 @@ async function createPackageTree({ arch = 'x64' } = {}) {
   await cp(
     path.join(PACKAGING_DIR, 'init.d', `${APPID}.service`),
     path.join(payloadRoot, 'init.d', `${APPID}.service`)
+  )
+  await cp(
+    path.join(PACKAGING_DIR, 'nginx', `${APPID}.conf`),
+    path.join(payloadRoot, 'nginx', `${APPID}.conf`)
   )
   await cp(
     path.join(PACKAGING_DIR, 'bin', APPID),
@@ -990,6 +995,92 @@ test('the env template does not hardcode a volume number', async () => {
     !/MOTRIX_ALLOWED_SAVE_DIRS=/.test(active),
     'the allowed roots must be discovered at runtime, not pinned in env'
   )
+})
+
+test('config.ini publishes the nginx route path', async () => {
+  const config = JSON.parse(
+    await readFile(path.join(PACKAGING_DIR, 'config.ini'), 'utf8')
+  )
+  assert.equal(
+    config.path,
+    '/motrix-tnas/',
+    'the app must be published on the platform nginx route'
+  )
+  assert.equal(config.open_path, true, 'route form still opens in a new tab')
+  assert.ok(
+    !config.type,
+    'a route path must not combine with a type field (review will reject)'
+  )
+})
+
+test('nginx route fragment proxies the path to the server port', async () => {
+  const source = await readFile(
+    path.join(PACKAGING_DIR, 'nginx/motrix-tnas.conf'),
+    'utf8'
+  )
+  assert.match(
+    source,
+    /location \/motrix-tnas\/ \{/,
+    'fragment must declare the /motrix-tnas/ location'
+  )
+  assert.match(
+    source,
+    /proxy_pass http:\/\/127\.0\.0\.1:16802\/;/,
+    'trailing slash must strip the route prefix before proxying'
+  )
+  assert.match(
+    source,
+    /proxy_set_header Host \$http_host;/,
+    'Host must keep the port for the WebSocket origin check'
+  )
+  assert.ok(
+    !/proxy_set_header Origin ['"]{2}/.test(source),
+    'the Origin header must not be cleared (breaks the WS handshake)'
+  )
+})
+
+test('postinst installs the nginx route and postrm removes it', async () => {
+  const postinst = await readFile(
+    path.join(PACKAGING_DIR, 'DEBIAN/postinst'),
+    'utf8'
+  )
+  assert.match(
+    postinst,
+    /NGINX_INCLUDED="\/etc\/nginx\/conf\.d\/\$\{APPID\}\.conf"/,
+    'postinst must install the fragment into the nginx include directory'
+  )
+  assert.match(
+    postinst,
+    /nginx -t/,
+    'postinst must validate nginx config before reloading'
+  )
+  assert.match(
+    postinst,
+    /rm -f "\$\{NGINX_INCLUDED\}"/,
+    'a failed validation must roll the fragment back'
+  )
+  const postrm = await readFile(
+    path.join(PACKAGING_DIR, 'DEBIAN/postrm'),
+    'utf8'
+  )
+  assert.match(
+    postrm,
+    /conf\.d\/\$\{APPID\}\.conf/,
+    'postrm must remove the fragment on purge'
+  )
+})
+
+test('a route-form config.ini passes package verification', async () => {
+  const tree = await createPackageTree()
+  try {
+    const result = await check(tree)
+    assert.ok(
+      !result.errors.some((error) => error.includes('path must')),
+      `route-form path must be accepted, got: ${result.errors.join('; ')}`
+    )
+  } finally {
+    await rm(tree.root, { recursive: true, force: true })
+  }
 })
 
 if (
