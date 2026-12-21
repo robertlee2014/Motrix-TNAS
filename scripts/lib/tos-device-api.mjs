@@ -306,10 +306,28 @@ export class TosDeviceClient {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(payload),
       })
-      if (result.payload?.code !== false) {
+      // A successful login is signalled by an explicit `code: true`. Treating
+      // any other payload as success is dangerous: when the platform blocks
+      // the request (rate limit / anti-bot protection) it replies with an
+      // empty body and 403, which used to be read as "logged in" and caused
+      // every later /app/* call to fail with 403 while status/verify printed
+      // a confident but false result.
+      if (result.payload?.code === true) {
         if (!this.csrfToken)
           throw new Error('the platform did not hand out a CSRF token')
         return result
+      }
+      if (result.payload?.code !== false) {
+        const hint =
+          result.status === 403
+            ? ' with no JSON body — the platform is refusing the request; ' +
+              'wait for its protection to lift, or verify the credentials ' +
+              'directly on the device'
+            : ''
+        throw new Error(
+          `login failed: the platform returned an unexpected response ` +
+            `(HTTP ${result.status})${hint}`
+        )
       }
 
       const image = result.payload?.data

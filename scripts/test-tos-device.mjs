@@ -82,6 +82,7 @@ async function startStubPlatform({ publicKey, privateKey }) {
     installBody: undefined,
     removeBody: undefined,
     rejectFirstChunk: false,
+    blockLogin: false,
   }
 
   const server = createServer((request, response) => {
@@ -110,6 +111,13 @@ async function startStubPlatform({ publicKey, privateKey }) {
           return
         }
         state.logins += 1
+        if (state.blockLogin) {
+          // Reproduces the real device after its anti-bot protection kicked
+          // in: HTTP 403 with an empty body and no JSON to parse.
+          response.writeHead(403, { 'content-type': 'text/plain' })
+          response.end('')
+          return
+        }
         try {
           state.password = privateDecrypt(
             { key: privateKey, padding: constants.RSA_PKCS1_PADDING },
@@ -308,6 +316,22 @@ test('a package that does not match its checksum is refused', async () => {
     )
   } finally {
     await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('a 403 with an empty login body is not mistaken for a login', async () => {
+  const { publicKey, privateKey } = generateKeyPair()
+  const platform = await startStubPlatform({ publicKey, privateKey })
+  try {
+    platform.state.blockLogin = true
+    const client = new TosDeviceClient({
+      baseUrl: platform.baseUrl,
+      username: 'robert-lee',
+      password: 'tnastnas',
+    })
+    await assert.rejects(() => client.login(), /403|unexpected response/)
+  } finally {
+    await stopServer(platform.server)
   }
 })
 
