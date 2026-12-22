@@ -103,9 +103,36 @@ export MOTRIX_FINALIZE_FS_BIN="${SERVER_DIR}/bin/motrix-finalize-fs"
 export MOTRIX_RENDERER_DIR="${SERVER_DIR}/dist/renderer-web"
 export MOTRIX_BUILTIN_PLUGIN_DIR="${SERVER_DIR}/builtin-plugins"
 
-# MOTRIX_DEFAULT_SAVE_DIR and MOTRIX_ALLOWED_SAVE_DIRS may already be set in
-# motrix-tnas.env; the discovered folder is only the default.
-export MOTRIX_DEFAULT_SAVE_DIR="${MOTRIX_DEFAULT_SAVE_DIR:-${download_root}}"
+# --- Default save directory (seed-once) -------------------------------------
+# Upstream rewrites settings.json's app.defaultSaveDir to MOTRIX_DEFAULT_SAVE_DIR
+# on EVERY start when that variable is present (src/server/index.ts). Exporting
+# it unconditionally therefore resets the download directory chosen in the Web
+# UI on every restart. Seed it only when settings.json has no usable default;
+# an explicit value in motrix-tnas.env always wins.
+#
+# The check also covers a configured directory that no longer exists or is not
+# writable (a removed volume, a shared folder whose access was revoked). In
+# that case the server would refuse to boot while validating the allowed
+# roots, so the discovered download folder is used as the fallback default.
+SETTINGS_FILE="${MOTRIX_DATA_DIR}/settings.json"
+if [ -z "${MOTRIX_DEFAULT_SAVE_DIR:-}" ]; then
+    if [ ! -s "${SETTINGS_FILE}" ]; then
+        export MOTRIX_DEFAULT_SAVE_DIR="${download_root}"
+    elif ! "${NODE_BIN}" -e '
+      const fs = require("node:fs");
+      const settings = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+      const dir = settings && settings.app && settings.app.defaultSaveDir;
+      if (typeof dir !== "string" || !dir.trim()) process.exit(1);
+      try {
+        fs.accessSync(dir, fs.constants.W_OK);
+      } catch {
+        process.exit(1);
+      }
+    ' "${SETTINGS_FILE}" > /dev/null 2>&1; then
+        export MOTRIX_DEFAULT_SAVE_DIR="${download_root}"
+        echo "Motrix: the configured download directory is missing or not writable; falling back to ${download_root}" >&2
+    fi
+fi
 
 # Allow save directories anywhere on any data volume. Discover the roots at
 # runtime (the number of volumes varies per device) and keep only those the

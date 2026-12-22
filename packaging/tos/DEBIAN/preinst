@@ -12,4 +12,23 @@ APP_DIR="/usr/local/${APPID}"
 
 mkdir -p "${APP_DIR}/data" "${APP_DIR}/logs"
 
+# Preserve operator edits to motrix-tnas.env across an upgrade.
+#
+# DEBIAN/conffiles is deliberately NOT used: dpkg then prompts interactively
+# when the file changed, which hangs or fails TOS App Center / non-TTY upgrades.
+# Instead, preinst compares the installed file against the last packaged
+# default (recorded by postinst) and backs it up only when it was edited.
+if [ "$1" = "upgrade" ] || [ "$1" = "install" ]; then
+    ENV_FILE="${APP_DIR}/${APPID}.env"
+    PACKAGED="${APP_DIR}/data/${APPID}.env.packaged"
+    BACKUP="${APP_DIR}/data/${APPID}.env.pre-upgrade"
+    if [ -f "${ENV_FILE}" ]; then
+        if [ -f "${PACKAGED}" ] && cmp -s "${ENV_FILE}" "${PACKAGED}"; then
+            rm -f "${BACKUP}" 2>/dev/null || true
+        else
+            cp -p "${ENV_FILE}" "${BACKUP}" 2>/dev/null || true
+        fi
+    fi
+fi
+
 exit 0

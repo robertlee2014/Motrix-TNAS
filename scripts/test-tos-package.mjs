@@ -1098,6 +1098,171 @@ test('a route-form config.ini passes package verification', async () => {
   }
 })
 
+test('an unconditional MOTRIX_DEFAULT_SAVE_DIR export is reported', async () => {
+  const tree = await createPackageTree()
+  try {
+    const launcher = path.join(tree.payloadRoot, 'bin', APPID)
+    const content = await readFile(launcher, 'utf8')
+    await writeFile(
+      launcher,
+      content.replace(
+        'export MOTRIX_DEFAULT_SAVE_DIR="${download_root}"',
+        'export MOTRIX_DEFAULT_SAVE_DIR="${MOTRIX_DEFAULT_SAVE_DIR:-/Volume1/fallback}"'
+      )
+    )
+    const result = await check(tree)
+    assert.ok(
+      hasError(result, 'must not unconditionally export MOTRIX_DEFAULT_SAVE_DIR'),
+      `expected a seed-once error, got: ${result.errors.join('; ')}`
+    )
+  } finally {
+    await rm(tree.root, { recursive: true, force: true })
+  }
+})
+
+test('DEBIAN/conffiles is rejected to avoid interactive dpkg prompts', async () => {
+  const tree = await createPackageTree()
+  try {
+    await writeFile(
+      path.join(tree.controlRoot, 'conffiles'),
+      `/usr/local/${APPID}/${APPID}.env\n`
+    )
+    const result = await check(tree)
+    assert.ok(
+      hasError(result, 'must not be used; it triggers an interactive dpkg prompt'),
+      `expected a conffiles error, got: ${result.errors.join('; ')}`
+    )
+  } finally {
+    await rm(tree.root, { recursive: true, force: true })
+  }
+})
+
+test('a package without env backup and restore hooks is reported', async () => {
+  for (const script of ['preinst', 'postinst']) {
+    const tree = await createPackageTree()
+    try {
+      const file = path.join(tree.controlRoot, script)
+      const content = await readFile(file, 'utf8')
+      await writeFile(file, content.replace(/\.env\.(pre-upgrade|packaged)/g, ''))
+      const result = await check(tree)
+      assert.ok(
+        hasError(result, 'must back up an operator-edited environment file') ||
+          hasError(result, 'must restore an operator-edited environment file'),
+        `expected an env persistence error for ${script}, got: ${result.errors.join('; ')}`
+      )
+    } finally {
+      await rm(tree.root, { recursive: true, force: true })
+    }
+  }
+})
+
+/** Convert a Windows path to the POSIX form accepted by Git Bash. */
+function toBashPath(value) {
+  const normalized = value.replace(/\\/g, '/')
+  return /^[A-Za-z]:\//.test(normalized)
+    ? `/${normalized[0].toLowerCase()}${normalized.slice(2)}`
+    : normalized
+}
+
+/**
+ * Run the real launcher with a disposable APP_DIR. The final exec is replaced
+ * by an env dump so the test observes the exact MOTRIX_DEFAULT_SAVE_DIR the
+ * server would receive, without starting Motrix.
+ *
+ * mode:
+ *   fresh      - no settings.json at all (first boot)
+ *   writable   - settings.json points at an existing, writable directory
+ *   unwritable - settings.json points at a directory that does not exist
+ *   corrupt    - settings.json is not valid JSON
+ */
+async function runLauncherSeed({ mode = 'fresh', env }) {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'tos-launcher-'))
+  try {
+    const dataDir = path.join(root, 'data')
+    await mkdir(path.join(dataDir, 'downloads'), { recursive: true })
+    await mkdir(path.join(root, 'depends/node/bin'), { recursive: true })
+    await mkdir(path.join(root, 'depends/server/dist/server'), {
+      recursive: true,
+    })
+    await writeFile(
+      path.join(root, 'depends/server/dist/server/index.mjs'),
+      'stub'
+    )
+    const settingsFile = path.join(dataDir, 'settings.json')
+    if (mode === 'writable') {
+      const chosen = path.join(root, 'chosen')
+      await mkdir(chosen, { recursive: true })
+      await writeFile(
+        settingsFile,
+        JSON.stringify({ app: { defaultSaveDir: chosen } })
+      )
+    } else if (mode === 'unwritable') {
+      await writeFile(
+        settingsFile,
+        JSON.stringify({
+          app: { defaultSaveDir: path.join(root, 'missing-directory') },
+        })
+      )
+    } else if (mode === 'corrupt') {
+      await writeFile(settingsFile, '{not json')
+    }
+    const launcher = (
+      await readFile(path.join(PACKAGING_DIR, 'bin', APPID), 'utf8')
+    )
+      .replace(
+        'APP_DIR="/usr/local/${APPID}"',
+        `APP_DIR="${toBashPath(root)}"`
+      )
+      .replace(
+        'NODE_BIN="${APP_DIR}/depends/node/bin/node"',
+        `NODE_BIN="${toBashPath(process.execPath)}"`
+      )
+      .replace(
+        'exec "${NODE_BIN}" "${SERVER_DIR}/dist/server/index.mjs"',
+        'printf "SEED=%s\\n" "${MOTRIX_DEFAULT_SAVE_DIR:-<unset>}"'
+      )
+    const launcherPath = path.join(root, 'bin-launcher')
+    await writeFile(launcherPath, launcher, { mode: 0o755 })
+    const result = spawnSync('bash', [toBashPath(launcherPath)], {
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        ...env,
+        MOTRIX_DEFAULT_SAVE_DIR: env?.MOTRIX_DEFAULT_SAVE_DIR ?? '',
+      },
+    })
+    assert.equal(result.status, 0, `launcher failed: ${result.stderr}`)
+    return /SEED=(.*)/.exec(result.stdout)?.[1]
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+}
+
+test('the launcher seeds the default save dir only on first boot', async () => {
+  const seeded = await runLauncherSeed({})
+  assert.ok(seeded && seeded.endsWith('/data/downloads'), `unexpected seed: ${seeded}`)
+
+  const preserved = await runLauncherSeed({ mode: 'writable' })
+  assert.equal(preserved, '<unset>', 'a configured path must not be overwritten')
+
+  const repaired = await runLauncherSeed({ mode: 'corrupt' })
+  assert.ok(repaired && repaired.endsWith('/data/downloads'), `unexpected repair seed: ${repaired}`)
+
+  const explicit = await runLauncherSeed({
+    mode: 'writable',
+    env: { MOTRIX_DEFAULT_SAVE_DIR: '/Volume2/Custom' },
+  })
+  assert.equal(explicit, '/Volume2/Custom', 'an explicit operator override must win')
+})
+
+test('an unusable configured directory falls back to the download root', async () => {
+  const fallback = await runLauncherSeed({ mode: 'unwritable' })
+  assert.ok(
+    fallback && fallback.endsWith('/data/downloads'),
+    `expected a fallback seed, got: ${fallback}`
+  )
+})
+
 if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href

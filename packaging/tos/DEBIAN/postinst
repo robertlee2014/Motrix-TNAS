@@ -63,6 +63,22 @@ if command -v ter_setfacl > /dev/null 2>&1 || command -v setfacl > /dev/null 2>&
     done
 fi
 
+# Restore operator edits to motrix-tnas.env after dpkg replaced the packaged
+# file. preinst saved the edited copy under data/ before unpacking. Always
+# record the new packaged default so the next upgrade can tell an untouched
+# file from an operator-edited one. No dpkg conffile prompt is involved.
+ENV_FILE="${APP_DIR}/${APPID}.env"
+PACKAGED="${APP_DIR}/data/${APPID}.env.packaged"
+BACKUP="${APP_DIR}/data/${APPID}.env.pre-upgrade"
+if [ -f "${ENV_FILE}" ]; then
+    cp -p "${ENV_FILE}" "${PACKAGED}" 2>/dev/null || true
+fi
+if [ -s "${BACKUP}" ]; then
+    cp -p "${BACKUP}" "${ENV_FILE}" 2>/dev/null || true
+    rm -f "${BACKUP}" 2>/dev/null || true
+    echo "${APPID}: kept operator-edited ${APPID}.env (new package default in data/${APPID}.env.packaged)"
+fi
+
 # The platform-facing copy of the front end.
 chmod 755 "${APP_DIR}" "${APP_DIR}/bin" 2>/dev/null || true
 

@@ -526,7 +526,45 @@ export async function verifyTosPayload({
       fail('the launcher must seed the default access password')
     if (!launcher.includes('operator-token'))
       fail('the launcher must write the default access password to the token file')
+    // Upstream overwrites settings.json's defaultSaveDir with
+    // MOTRIX_DEFAULT_SAVE_DIR on every start when that variable is set. The
+    // launcher must only seed it on first boot, never export it every time.
+    if (/export MOTRIX_DEFAULT_SAVE_DIR="\$\{MOTRIX_DEFAULT_SAVE_DIR:-/.test(launcher))
+      fail(
+        'the launcher must not unconditionally export MOTRIX_DEFAULT_SAVE_DIR; ' +
+          'that resets the download directory chosen in the Web UI on every restart'
+      )
+    if (
+      !launcher.includes('settings.json') ||
+      !launcher.includes('defaultSaveDir')
+    )
+      fail('the launcher must seed MOTRIX_DEFAULT_SAVE_DIR only when settings.json lacks a usable default')
   }
+
+  // --- Persistent configuration -----------------------------------------
+  // motrix-tnas.env is operator-editable (port, log level, MDXP listener).
+  // DEBIAN/conffiles must NOT be used: dpkg prompts interactively on a changed
+  // conffile, which breaks non-TTY TOS App Center upgrades. Instead preinst
+  // backs up an edited env file and postinst restores it after unpacking.
+  if (await fileInfo(path.join(controlRoot, 'conffiles')))
+    fail(
+      'DEBIAN/conffiles must not be used; it triggers an interactive dpkg prompt on upgrade'
+    )
+  const postinstBytes = await readIfPresent(
+    path.join(controlRoot, 'postinst')
+  )
+  if (
+    preinstBytes &&
+    (!preinstBytes.toString('utf8').includes('env.pre-upgrade') ||
+      !preinstBytes.toString('utf8').includes('env.packaged'))
+  )
+    fail('preinst must back up an operator-edited environment file before unpacking')
+  if (
+    postinstBytes &&
+    (!postinstBytes.toString('utf8').includes('env.pre-upgrade') ||
+      !postinstBytes.toString('utf8').includes('env.packaged'))
+  )
+    fail('postinst must restore an operator-edited environment file after unpacking')
 
   // --- Debian control ---------------------------------------------------
   const controlBytes = await readIfPresent(path.join(controlRoot, 'control'))
