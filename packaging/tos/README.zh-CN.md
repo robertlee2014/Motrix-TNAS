@@ -36,17 +36,21 @@ pnpm run install:tos -- --host 192.168.3.50 --platform x86_64
 
 ## 访问应用
 
-点击桌面图标会通过平台 nginx 路由在新标签页打开 Web 界面：
+点击桌面图标会通过平台通用代理通道在新标签页打开 Web 界面（TNAS Online 远程访问
+同样会转发该通道）：
 
 ```text
-http://<nas-ip>:8181/motrix-tnas/
+http://<nas-ip>:8181/v2/proxy/motrix-tnas/
 ```
 
-安装时安装包会把 `nginx/motrix-tnas.conf` 放进 `/etc/nginx/conf.d/`，卸载时移除。
-该路由把请求代理到服务端，服务端仍监听 `16802` 端口，因此
-`http://<nas-ip>:16802/` 作为直连入口依然可用。之所以用反向代理而非平台 socket
-模式，是因为上游 NAS 身份枚举是封闭的、TOS 又没有会话校验 API；普通代理无需改动
-上游源码。该路由**不会**继承 TOS 登录态，Web UI 仍需用操作者令牌解锁。
+安装时安装包会把 `nginx/motrix-tnas.conf` 软链到 `/etc/nginx/conf.d/`，卸载时移除。
+该配置声明两个指向同一后端（`127.0.0.1:16802`）的路径：`^~ /v2/proxy/motrix-tnas/`
+（对外发布路径，`^~` 防止被平台正则 `^/v2/` 抢走）与 `^~ /motrix-tnas/`（直连兼容路径）。
+服务端仍监听 `16802` 端口，因此 `http://<nas-ip>:16802/` 作为直连入口依然可用。
+配置同时传递 `X-Forwarded-Proto $scheme`，保证经 TNAS Online 的 HTTPS 访问下
+WebSocket 与 Secure Cookie 正常。之所以用反向代理而非平台 socket 模式，是因为上游
+NAS 身份枚举是封闭的、TOS 又没有会话校验 API；普通代理无需改动上游源码。该路由
+**不会**继承 TOS 登录态，Web UI 仍需用操作者令牌解锁。
 
 应用使用**操作者令牌（operator token）**保护自身控制面，它是解锁 Web UI 的凭据。
 

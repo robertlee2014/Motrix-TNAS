@@ -42,18 +42,23 @@ The full guide, including the uninstall and the acceptance checklist, is in
 ## Accessing the application
 
 The desktop icon opens the web interface in a new browser tab through the
-platform nginx route:
+platform's generic proxy channel, which TNAS Online also forwards to the device:
 
 ```text
-http://<nas-ip>:8181/motrix-tnas/
+http://<nas-ip>:8181/v2/proxy/motrix-tnas/
 ```
 
-The package installs `nginx/motrix-tnas.conf` into `/etc/nginx/conf.d/` at
-install time and removes it on purge. The route proxies to the server, which
-still listens on port `16802`, so `http://<nas-ip>:16802/` also keeps working
-as a direct entry point. The route is used instead of the platform socket
-mode because the upstream NAS identity schema is a closed enum and TOS exposes
-no session-validation API; a plain proxy leaves the upstream source untouched.
+The package symlinks `nginx/motrix-tnas.conf` into `/etc/nginx/conf.d/` at
+install time and removes it on purge. The fragment declares two locations
+pointing at the same backend (`127.0.0.1:16802`): `^~ /v2/proxy/motrix-tnas/`
+(the published route, protected from the platform's regex `^/v2/` location) and
+`^~ /motrix-tnas/` (direct/legacy portal route). The server still listens on
+port `16802`, so `http://<nas-ip>:16802/` also keeps working as a direct entry
+point. `X-Forwarded-Proto $scheme` is set so HTTPS WebSocket upgrades and
+Secure cookies work behind TNAS Online. A plain proxy is used instead of the
+platform socket mode because the upstream NAS identity schema is a closed enum
+and TOS exposes no session-validation API; a plain proxy leaves the upstream
+source untouched.
 The route does **not** inherit the TOS login session — the Web UI is still
 unlocked with its own operator token.
 
@@ -132,7 +137,7 @@ MOTRIX_ALLOWED_SAVE_DIRS=/Volume1:/Volume2:/Volume3
 
 | Permission | Justification |
 |---|---|
-| Network: Port `8181` (platform nginx) | Web interface route `/motrix-tnas/`, proxied to the app |
+| Network: Port `8181` (platform nginx) | Web interface routes `/v2/proxy/motrix-tnas/` and `/motrix-tnas/`, proxied to the app |
 | Network: Port `16802` | Web interface, operator API and event stream (direct entry) |
 | Network: Port `16801` | MDXP client pairing listener (loopback by default) |
 | File System: `/usr/local/motrix-tnas/data` | Task database, settings, operator token, plugin state. Access is granted with an ACL entry, because TOS refuses ownership changes |

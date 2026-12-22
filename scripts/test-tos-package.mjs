@@ -997,14 +997,14 @@ test('the env template does not hardcode a volume number', async () => {
   )
 })
 
-test('config.ini publishes the nginx route path', async () => {
+test('config.ini publishes the platform proxy route path', async () => {
   const config = JSON.parse(
     await readFile(path.join(PACKAGING_DIR, 'config.ini'), 'utf8')
   )
   assert.equal(
     config.path,
-    '/motrix-tnas/',
-    'the app must be published on the platform nginx route'
+    '/v2/proxy/motrix-tnas/',
+    'the app must be published on the platform /v2/proxy channel so TNAS Online forwards it'
   )
   assert.equal(config.open_path, true, 'route form still opens in a new tab')
   assert.ok(
@@ -1020,8 +1020,13 @@ test('nginx route fragment proxies the path to the server port', async () => {
   )
   assert.match(
     source,
-    /location \/motrix-tnas\/ \{/,
-    'fragment must declare the /motrix-tnas/ location'
+    /location \^~ \/v2\/proxy\/motrix-tnas\/ \{/,
+    'fragment must declare the platform proxy channel with ^~ to beat the regex /v2/ location'
+  )
+  assert.match(
+    source,
+    /location \^~ \/motrix-tnas\/ \{/,
+    'fragment must keep the portal route for direct access'
   )
   assert.match(
     source,
@@ -1032,6 +1037,11 @@ test('nginx route fragment proxies the path to the server port', async () => {
     source,
     /proxy_set_header Host \$http_host;/,
     'Host must keep the port for the WebSocket origin check'
+  )
+  assert.match(
+    source,
+    /proxy_set_header X-Forwarded-Proto \$scheme;/,
+    'X-Forwarded-Proto is required for HTTPS WebSocket origin checks behind TNAS Online'
   )
   assert.ok(
     !/proxy_set_header Origin ['"]{2}/.test(source),
@@ -1048,6 +1058,11 @@ test('postinst installs the nginx route and postrm removes it', async () => {
     postinst,
     /NGINX_INCLUDED="\/etc\/nginx\/conf\.d\/\$\{APPID\}\.conf"/,
     'postinst must install the fragment into the nginx include directory'
+  )
+  assert.match(
+    postinst,
+    /ln -s "\$\{NGINX_ROUTE\}" "\$\{NGINX_INCLUDED\}"/,
+    'postinst must symlink the payload fragment like platform-managed apps'
   )
   assert.match(
     postinst,
