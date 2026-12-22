@@ -498,6 +498,32 @@ test('the shipped packaging files satisfy every check', async () => {
   }
 })
 
+test('the device-side rebuild script is runnable on the TNAS device', async () => {
+  const script = path.join(
+    REPOSITORY_ROOT,
+    'scripts/rebuild-tos-deb-on-device.sh'
+  )
+  const content = await readFile(script, 'utf8')
+  assert.ok(
+    content.startsWith('#!/bin/bash'),
+    'the rebuild script must start with the bash shebang'
+  )
+  assert.ok(
+    !content.includes('\r\n'),
+    'the rebuild script must use LF line endings (CRLF breaks the shebang)'
+  )
+  // The lifecycle scripts must land in DEBIAN/, not inside the payload tree:
+  // dpkg only executes the scripts from the control archive.
+  assert.ok(
+    !content.includes('${PAYLOAD}/DEBIAN/'),
+    'the rebuild script must not copy control scripts into the payload tree'
+  )
+  assert.ok(
+    content.includes('DEBIAN/conffiles'),
+    'the rebuild script must refuse a conffile (interactive dpkg prompt)'
+  )
+})
+
 test('the extensionless launcher is still normalized to LF', async () => {
   const tree = await createPackageTree()
   try {

@@ -31,6 +31,9 @@ scripts/build-tos-package.mjs text eol=lf
 scripts/verify-tos-package.mjs text eol=lf
 scripts/test-tos-package.mjs text eol=lf
 scripts/tos-runtime.lock.json text eol=lf
+# The device-side rebuild script runs under bash on the TNAS device; a CRLF
+# line ending would make it fail with "bad interpreter".
+scripts/rebuild-tos-deb-on-device.sh text eol=lf
 
 # Old-engine fixture bytes are intentional. aria2 appends a TAB to mirror
 # URI lines; retain that serialized syntax and prevent checkout conversion.
