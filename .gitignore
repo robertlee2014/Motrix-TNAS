@@ -113,6 +113,10 @@ release/
 # scripts/fetch-engine.mjs (pinned in scripts/engine.lock.json). Never committed.
 extra/*/*/aria2c
 extra/*/*/aria2c.exe
+# Engine archives fetched by scripts/fetch-engine.mjs are build inputs, not
+# sources: they are large and are re-downloaded on demand.
+extra/*/*/*.tar.gz
+extra/*/*/*.zip
 
 # Plugin fixture bundles are pre-built and tracked — they are the "compiled"
 # artifact the e2e test loads as if from a real installed plugin.
