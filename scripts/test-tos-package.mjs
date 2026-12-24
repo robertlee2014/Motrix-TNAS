@@ -504,22 +504,30 @@ test('the device-side rebuild script is runnable on the TNAS device', async () =
     'scripts/rebuild-tos-deb-on-device.sh'
   )
   const content = await readFile(script, 'utf8')
-  assert.ok(
-    content.startsWith('#!/bin/bash'),
-    'the rebuild script must start with the bash shebang'
+  // A Windows checkout may carry CRLF even though the committed blob is LF.
+  // The distribution guarantee comes from .gitattributes, so assert that
+  // mechanism instead of the bytes of the local working copy.
+  const gitattributes = await readFile(
+    path.join(REPOSITORY_ROOT, '.gitattributes'),
+    'utf8'
   )
   assert.ok(
-    !content.includes('\r\n'),
-    'the rebuild script must use LF line endings (CRLF breaks the shebang)'
+    gitattributes.includes('scripts/rebuild-tos-deb-on-device.sh text eol=lf'),
+    'the rebuild script must be pinned to LF in .gitattributes (CRLF breaks the shebang)'
+  )
+  const normalized = content.replace(/\r\n/g, '\n')
+  assert.ok(
+    normalized.startsWith('#!/bin/bash\n'),
+    'the rebuild script must start with the bash shebang'
   )
   // The lifecycle scripts must land in DEBIAN/, not inside the payload tree:
   // dpkg only executes the scripts from the control archive.
   assert.ok(
-    !content.includes('${PAYLOAD}/DEBIAN/'),
+    !normalized.includes('${PAYLOAD}/DEBIAN/'),
     'the rebuild script must not copy control scripts into the payload tree'
   )
   assert.ok(
-    content.includes('DEBIAN/conffiles'),
+    normalized.includes('DEBIAN/conffiles'),
     'the rebuild script must refuse a conffile (interactive dpkg prompt)'
   )
 })
@@ -1247,6 +1255,12 @@ async function runLauncherSeed({ mode = 'fresh', env }) {
         'exec "${NODE_BIN}" "${SERVER_DIR}/dist/server/index.mjs"',
         'printf "SEED=%s\\n" "${MOTRIX_DEFAULT_SAVE_DIR:-<unset>}"'
       )
+      // The launcher discovers the download root by scanning /Volume<N>. On a
+      // real TOS device that scan finds the live shared folder, so the test
+      // would observe the production path instead of the disposable tree.
+      // Point the scan at a directory that cannot exist to keep the test
+      // hermetic on the device as well as on a development machine.
+      .replaceAll('/Volume[0-9]*', '/__tos_test_no_volume__[0-9]*')
     const launcherPath = path.join(root, 'bin-launcher')
     await writeFile(launcherPath, launcher, { mode: 0o755 })
     const result = spawnSync('bash', [toBashPath(launcherPath)], {
