@@ -11,13 +11,5 @@
       "sha256": "58c9520501f6ae2b52d5b210444e24b9d0c029a58c5011b797bc1fe7105886f6",
       "binarySha256": "6bf69d0eda41a12030d5f28d958cd09ce323bc0c13f1ab4d8bb426933aa08812"
     }
-  },
-  "aria2": {
-    "linux-x64": {
-      "binarySha256": "af1da9cf3a58d8a2b09dfbc99d838ccf3262d50b119975df1a6a892c0020c57c"
-    },
-    "linux-arm64": {
-      "binarySha256": "597b3676ede3f5632338fc607d8c2a65945615fbc4cc42e82013881932313b67"
-    }
   }
 }

@@ -9,7 +9,7 @@ service, together with its web interface and the bundled download engine.
 | Application name | Motrix for TNAS |
 | Publisher | Robert Lee |
 | Package name | `motrix-tnas` (Debian package name, cannot contain spaces) |
-| Version | 2.7.1 |
+| Version | 2.7.2 |
 
 The package is a single Deb package in the TOS 7 single-package mode. Every
 runtime dependency — the Node.js runtime, the `aria2` engine and the

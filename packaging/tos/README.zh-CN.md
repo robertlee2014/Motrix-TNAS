@@ -5,7 +5,7 @@
 | 应用名称 | Motrix for TNAS |
 | 发布者 | Robert Lee |
 | 软件包名 | `motrix-tnas`（Debian 包名，不能含空格） |
-| 版本 | 2.7.1 |
+| 版本 | 2.7.2 |
 
 Motrix 是一款简洁易用的全功能下载管理器，支持 HTTP、FTP、BitTorrent 和磁力链接。
 本软件包将 Motrix **服务端**、Web 界面与内置下载引擎作为 TOS 7 原生服务安装。
