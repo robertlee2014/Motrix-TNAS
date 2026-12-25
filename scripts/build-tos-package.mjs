@@ -39,6 +39,7 @@ import { verifyServerPackage } from './verify-server-package.mjs'
 import { verifyTosAbi } from './verify-tos-abi.mjs'
 import { verifyTosPackage } from './verify-tos-package.mjs'
 import { langDisplayName } from './lib/tos-lang.mjs'
+import { sanitizePayload } from './sanitize-tos-payload.mjs'
 
 const REPOSITORY_ROOT = path.resolve(import.meta.dirname, '..')
 const PACKAGING_DIR = path.join(REPOSITORY_ROOT, 'packaging/tos')
@@ -487,10 +488,16 @@ export async function prepareTosProject({
     run('tar', [
       '-cjf',
       path.join(payload, 'webui.bz2'),
+      '--owner=0',
+      '--group=0',
+      '--numeric-owner',
       '-C',
       rendererDir,
       '.',
     ])
+    // Strip build-account traces inherited from staged binaries (Rust panic
+    // paths) and confirm the webui archive headers are root-owned.
+    await sanitizePayload(payload)
 
     // --- DEBIAN metadata -------------------------------------------------
     await cp(

@@ -39,6 +39,7 @@ import {
 } from './verify-tos-abi.mjs'
 import { verifyTosPayload } from './verify-tos-package.mjs'
 import { langDisplayName } from './lib/tos-lang.mjs'
+import { sanitizeBinaryPaths, sanitizeTarHeaders } from './sanitize-tos-payload.mjs'
 
 const REPOSITORY_ROOT = path.resolve(import.meta.dirname, '..')
 const PACKAGING_DIR = path.join(REPOSITORY_ROOT, 'packaging/tos')
@@ -83,6 +84,9 @@ async function writeWebUiArchive(payloadRoot, title) {
         '--force-local',
         '-cjf',
         path.join(payloadRoot, 'webui.bz2'),
+        '--owner=0',
+        '--group=0',
+        '--numeric-owner',
         '-C',
         stage,
         '.',
@@ -1345,6 +1349,38 @@ test('the allowed roots always cover the configured save directory', async () =>
     env: { MOTRIX_ALLOWED_SAVE_DIRS: '/custom/root' },
   })
   assert.equal(explicit.allowed, '/custom/root', 'an explicit allowed-roots override must win')
+})
+
+test('build-account sanitisation keeps tar checksums valid and credits intact', () => {
+  const header = Buffer.alloc(512, 0)
+  header.write('ustar\0', 257, 'ascii')
+  header.write('robertlee'.padEnd(32, '\0'), 265, 'latin1')
+  header.write('robertlee'.padEnd(32, '\0'), 297, 'latin1')
+  const { buffer, changed } = sanitizeTarHeaders(header)
+  assert.equal(changed, 2)
+  assert.equal(buffer.toString('latin1', 265, 274), 'root\0\0\0\0\0')
+  assert.equal(buffer.toString('latin1', 297, 306), 'root\0\0\0\0\0')
+
+  const actualChecksum = buffer.toString('ascii', 148, 156)
+  buffer.fill(0x20, 148, 156)
+  let expected = 0
+  for (const byte of buffer) expected += byte
+  assert.equal(
+    actualChecksum,
+    `${expected.toString(8).padStart(6, '0')}\0 `
+  )
+
+  const binary = Buffer.from(
+    '/home/robert-lee/.cargo/registry\0Robert Lee <a@b.c>\0',
+    'latin1'
+  )
+  const cleaned = sanitizeBinaryPaths(binary)
+  assert.equal(cleaned.changed, 1)
+  assert.equal(cleaned.buffer.length, binary.length)
+  assert.equal(
+    cleaned.buffer.toString('latin1'),
+    '/home/xxxxxxxxxx/.cargo/registry\0Robert Lee <a@b.c>\0'
+  )
 })
 
 if (

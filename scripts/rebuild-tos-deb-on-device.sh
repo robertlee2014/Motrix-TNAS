@@ -129,6 +129,17 @@ chmod 644 "${CONTROL}/control"
 sed -i "s/^Architecture:.*/Architecture: $(dpkg --print-architecture)/" \
     "${CONTROL}/control"
 
+# Inherited payload artifacts (webui.bz2, the Rust fs helper) can carry the
+# build machine's OS account name even though dpkg-deb --root-owner-group
+# normalises outer deb ownership. Strip those traces before building.
+SANITIZER="$(dirname "$0")/sanitize-tos-payload.mjs"
+if [ -f "${SANITIZER}" ]; then
+    if ! command -v node > /dev/null 2>&1; then
+        export PATH="/usr/local/motrix-tnas/depends/node/bin:${PATH}"
+    fi
+    node "${SANITIZER}" "${PAYLOAD}"
+fi
+
 dpkg-deb --build --root-owner-group "${WORK}/stage" "${OUT}" > /dev/null
 echo "built   : ${OUT}"
 sha256sum "${OUT}"

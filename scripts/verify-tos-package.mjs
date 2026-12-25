@@ -393,6 +393,30 @@ export async function verifyTosPayload({
     }
   }
 
+  // Build-account identity must not leak through archive metadata or Rust
+  // panic paths. The "Robert Lee" publisher credit in control/config/lang is
+  // intentional and is left alone by the stricter no-hyphen/no-space pattern.
+  const webuiFile = path.join(payloadRoot, 'webui.bz2')
+  if ((await fileInfo(webuiFile))?.isFile()) {
+    const listing = spawnSync('tar', ['--force-local', '-tvf', webuiFile], {
+      encoding: 'utf8',
+      maxBuffer: 16 * 1024 * 1024,
+    })
+    if (
+      listing.status === 0 &&
+      /\brobert[-_]?lee\b/i.test(listing.stdout ?? '')
+    )
+      fail('webui.bz2 tar headers contain the build-account name')
+  }
+  const helperBytes = await readIfPresent(
+    path.join(payloadRoot, 'depends/server/bin/motrix-finalize-fs')
+  )
+  if (
+    helperBytes &&
+    /\brobert[-_]?lee\b/i.test(helperBytes.toString('latin1'))
+  )
+    fail('motrix-finalize-fs contains the build-account name')
+
   // --- Web interface title ----------------------------------------------
   // The browser tab shows the title of the bundled web interface. It is
   // rewritten at build time from the language file, so the two must agree.
