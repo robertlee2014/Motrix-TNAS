@@ -142,17 +142,62 @@ fi
 # postinst grants the ACL on each volume root as root. Here we only enumerate
 # and filter; an explicit MOTRIX_ALLOWED_SAVE_DIRS in motrix-tnas.env always
 # wins, so operators can narrow the scope if they prefer.
+#
+# TOS can later reset the ACL mask on volume roots to r-x (for example during
+# a shared-folder permission sync), which makes every /Volume<N> root read-only
+# for the service account even though the user's chosen download directory
+# inside one of those volumes is still writable. Upstream requires
+# MOTRIX_DEFAULT_SAVE_DIR to be inside MOTRIX_ALLOWED_SAVE_DIRS, so without
+# this fallback the service would die on every start with SETTINGS_INVALID
+# ("MOTRIX_DEFAULT_SAVE_DIR must be inside MOTRIX_ALLOWED_SAVE_DIRS"). Add the
+# effective save directory itself as a root when no writable ancestor covers
+# it; the server then boots and keeps the user's setting intact.
 if [ -z "${MOTRIX_ALLOWED_SAVE_DIRS:-}" ]; then
     allowed=""
+    add_allowed_root() {
+        local candidate="$1"
+        [ -d "${candidate}" ] || return 0
+        [ -w "${candidate}" ] || return 0
+        case ":${allowed}:" in
+            *":${candidate}:"*) return 0 ;;
+        esac
+        if [ -z "${allowed}" ]; then
+            allowed="${candidate}"
+        else
+            allowed="${allowed}:${candidate}"
+        fi
+    }
     for volume in /Volume[0-9]*; do
         [ -d "${volume}" ] || continue
-        [ -w "${volume}" ] || continue
-        if [ -z "${allowed}" ]; then
-            allowed="${volume}"
-        else
-            allowed="${allowed}:${volume}"
-        fi
+        add_allowed_root "${volume}"
     done
+
+    effective_save_dir="${MOTRIX_DEFAULT_SAVE_DIR:-}"
+    if [ -z "${effective_save_dir}" ] && [ -s "${SETTINGS_FILE}" ]; then
+        effective_save_dir="$("${NODE_BIN}" -e '
+          const fs = require("node:fs");
+          try {
+            const settings = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+            const dir = settings && settings.app && settings.app.defaultSaveDir;
+            if (typeof dir === "string" && dir.trim()) process.stdout.write(dir);
+          } catch {}
+        ' "${SETTINGS_FILE}" 2>/dev/null || true)"
+    fi
+    if [ -n "${effective_save_dir}" ]; then
+        covered=0
+        if [ -n "${allowed}" ]; then
+            IFS=':' read -r -a allowed_roots <<< "${allowed}"
+            for root in "${allowed_roots[@]}"; do
+                case "${effective_save_dir}" in
+                    "${root}"|"${root}"/*) covered=1; break ;;
+                esac
+            done
+        fi
+        if [ "${covered}" -eq 0 ]; then
+            add_allowed_root "${effective_save_dir}"
+        fi
+    fi
+    add_allowed_root "${download_root}"
     export MOTRIX_ALLOWED_SAVE_DIRS="${allowed:-${download_root}}"
 fi
 

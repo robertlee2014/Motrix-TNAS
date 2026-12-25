@@ -1001,7 +1001,12 @@ test('the launcher discovers all writable volumes as save roots', async () => {
   )
   assert.match(
     source,
-    /\[ -w "\$\{volume\}" \] \|\| continue/,
+    /add_allowed_root "\$\{volume\}"/,
+    'volume roots must be added through the writability-checked helper'
+  )
+  assert.match(
+    source,
+    /\[ -w "\$\{candidate\}" \] \|\| return 0/,
     'unwritable roots must be filtered so the server still boots'
   )
   assert.match(
@@ -1013,6 +1018,11 @@ test('the launcher discovers all writable volumes as save roots', async () => {
     source,
     /-z "\$\{MOTRIX_ALLOWED_SAVE_DIRS:-\}"/,
     'an explicit env override must win over discovery'
+  )
+  assert.match(
+    source,
+    /add_allowed_root "\$\{effective_save_dir\}"/,
+    'the effective save directory must be added as a root when no writable volume covers it'
   )
 })
 
@@ -1253,7 +1263,7 @@ async function runLauncherSeed({ mode = 'fresh', env }) {
       )
       .replace(
         'exec "${NODE_BIN}" "${SERVER_DIR}/dist/server/index.mjs"',
-        'printf "SEED=%s\\n" "${MOTRIX_DEFAULT_SAVE_DIR:-<unset>}"'
+        'printf "SEED=%s\\nALLOWED=%s\\n" "${MOTRIX_DEFAULT_SAVE_DIR:-<unset>}" "${MOTRIX_ALLOWED_SAVE_DIRS:-<unset>}"'
       )
       // The launcher discovers the download root by scanning /Volume<N>. On a
       // real TOS device that scan finds the live shared folder, so the test
@@ -1272,7 +1282,10 @@ async function runLauncherSeed({ mode = 'fresh', env }) {
       },
     })
     assert.equal(result.status, 0, `launcher failed: ${result.stderr}`)
-    return /SEED=(.*)/.exec(result.stdout)?.[1]
+    return {
+      seed: /SEED=(.*)/.exec(result.stdout)?.[1],
+      allowed: /ALLOWED=(.*)/.exec(result.stdout)?.[1],
+    }
   } finally {
     await rm(root, { recursive: true, force: true })
   }
@@ -1280,27 +1293,58 @@ async function runLauncherSeed({ mode = 'fresh', env }) {
 
 test('the launcher seeds the default save dir only on first boot', async () => {
   const seeded = await runLauncherSeed({})
-  assert.ok(seeded && seeded.endsWith('/data/downloads'), `unexpected seed: ${seeded}`)
+  assert.ok(seeded.seed && seeded.seed.endsWith('/data/downloads'), `unexpected seed: ${seeded.seed}`)
 
   const preserved = await runLauncherSeed({ mode: 'writable' })
-  assert.equal(preserved, '<unset>', 'a configured path must not be overwritten')
+  assert.equal(preserved.seed, '<unset>', 'a configured path must not be overwritten')
 
   const repaired = await runLauncherSeed({ mode: 'corrupt' })
-  assert.ok(repaired && repaired.endsWith('/data/downloads'), `unexpected repair seed: ${repaired}`)
+  assert.ok(repaired.seed && repaired.seed.endsWith('/data/downloads'), `unexpected repair seed: ${repaired.seed}`)
 
   const explicit = await runLauncherSeed({
     mode: 'writable',
     env: { MOTRIX_DEFAULT_SAVE_DIR: '/Volume2/Custom' },
   })
-  assert.equal(explicit, '/Volume2/Custom', 'an explicit operator override must win')
+  assert.equal(explicit.seed, '/Volume2/Custom', 'an explicit operator override must win')
 })
 
 test('an unusable configured directory falls back to the download root', async () => {
   const fallback = await runLauncherSeed({ mode: 'unwritable' })
   assert.ok(
-    fallback && fallback.endsWith('/data/downloads'),
-    `expected a fallback seed, got: ${fallback}`
+    fallback.seed && fallback.seed.endsWith('/data/downloads'),
+    `expected a fallback seed, got: ${fallback.seed}`
   )
+})
+
+test('the allowed roots always cover the configured save directory', async () => {
+  // Simulates TOS resetting the ACL mask on every /Volume<N> root to r-x:
+  // no volume root is writable, but the user's chosen directory is.
+  const preserved = await runLauncherSeed({ mode: 'writable' })
+  const roots = (preserved.allowed ?? '').split(':').map((entry) =>
+    entry.replace(/\\/g, '/')
+  )
+  assert.ok(
+    roots.some((entry) => entry.endsWith('/chosen')),
+    `the configured save directory must be an allowed root when no volume root is writable, got: ${preserved.allowed}`
+  )
+  assert.ok(
+    roots.some((entry) => entry.endsWith('/data/downloads')),
+    `the download root must remain allowed, got: ${preserved.allowed}`
+  )
+
+  const fresh = await runLauncherSeed({})
+  assert.ok(
+    (fresh.allowed ?? '')
+      .split(':')
+      .some((entry) => entry.replace(/\\/g, '/').endsWith('/data/downloads')),
+    `a first boot must still allow the download root, got: ${fresh.allowed}`
+  )
+
+  const explicit = await runLauncherSeed({
+    mode: 'writable',
+    env: { MOTRIX_ALLOWED_SAVE_DIRS: '/custom/root' },
+  })
+  assert.equal(explicit.allowed, '/custom/root', 'an explicit allowed-roots override must win')
 })
 
 if (
