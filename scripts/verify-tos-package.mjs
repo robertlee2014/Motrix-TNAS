@@ -361,6 +361,38 @@ export async function verifyTosPayload({
     }
   }
 
+  // --- Device-specific path hygiene ------------------------------------
+  // This package is distributed to arbitrary TNAS devices. Shipped
+  // configuration, launcher, nginx and control files must stay generic:
+  // volume roots are discovered at runtime from /Volume[0-9]* and the
+  // platform substitutes ${ip} / <nas-ip>. A concrete volume number, LAN
+  // address or build-account username would silently couple the package to
+  // the author's own NAS.
+  const optionalFiles = async (dir) =>
+    (await fileInfo(dir))?.isDirectory() ? collectFiles(dir) : []
+  const genericTextFiles = [
+    path.join(payloadRoot, `${appid}.env`),
+    path.join(payloadRoot, `${appid}.lang`),
+    path.join(payloadRoot, 'config.ini'),
+    ...(await optionalFiles(path.join(payloadRoot, 'bin'))),
+    ...(await optionalFiles(path.join(payloadRoot, 'nginx'))),
+    ...(await optionalFiles(controlRoot)),
+  ]
+  const DEVICE_SPECIFIC_PATTERNS = [
+    [/\/Volume[0-9]+\b/, 'a concrete /Volume<N> path'],
+    [/\b192\.168\.\d{1,3}\.\d{1,3}\b/, 'a hardcoded LAN IPv4 address'],
+    [/\brobert[-_]?lee\b/i, 'a build-account username'],
+  ]
+  for (const file of genericTextFiles) {
+    const bytes = await readIfPresent(file)
+    if (!bytes) continue
+    const text = bytes.toString('utf8')
+    for (const [pattern, label] of DEVICE_SPECIFIC_PATTERNS) {
+      if (pattern.test(text))
+        fail(`${path.relative(path.dirname(payloadRoot), file)} contains ${label}`)
+    }
+  }
+
   // --- Web interface title ----------------------------------------------
   // The browser tab shows the title of the bundled web interface. It is
   // rewritten at build time from the language file, so the two must agree.
