@@ -3,179 +3,179 @@ name = "Motrix for TNAS"
 auth = "Robert Lee"
 descript = "Motrix 是一款简洁易用的全功能下载管理器，支持 HTTP、FTP、BT 种子和磁力链接。以原生服务方式运行在您的 NAS 上，可通过局域网内的任意浏览器管理下载任务、查看实时进度并设置限速。"
 release_note = "1. 首个 TOS 7 版本发布。"
-important = "首次访问需使用 /usr/local/motrix-tnas/data/operator-token 中的管理员令牌解锁。下载文件保存在共享文件夹 motrix-tnas/downloads 中。"
+important = "1. 默认操作者密码为 tnastnas，供首次登录 Web 管理界面使用，建议登录后立即修改。2. 如需将下载文件保存至指定共享文件夹，请先在「设置 → 共享文件夹」中为该共享文件夹授予「应用组」读写权限；未授权时下载任务将因访问权限不足而失败。"
 
 [zh-hk]
 name = "Motrix for TNAS"
 auth = "Robert Lee"
 descript = "Motrix 是一款簡潔易用的全功能下載管理器，支援 HTTP、FTP、BT 種子與磁力連結。以原生服務方式執行於您的 NAS 上，可透過區域網路內的任意瀏覽器管理下載工作、檢視即時進度並設定限速。"
 release_note = "1. 首個 TOS 7 版本發佈。"
-important = "首次存取需使用 /usr/local/motrix-tnas/data/operator-token 中的管理員權杖解鎖。下載檔案儲存於共用資料夾 motrix-tnas/downloads 中。"
+important = "1. 預設操作者密碼為 tnastnas，供首次登入 Web 管理介面使用，建議登入後立即變更。2. 如需將下載檔案儲存至指定共用資料夾，請先在「設定 → 共用資料夾」中為該共用資料夾授予「應用程式群組」讀寫權限；未授權時下載工作將因存取權限不足而失敗。"
 
 [en-us]
 name = "Motrix for TNAS"
 auth = "Robert Lee"
 descript = "Motrix is a clean, full-featured download manager for HTTP, FTP, BitTorrent, magnet links and more. It runs as a native service on your NAS, so you can manage download tasks, watch live progress and set speed limits from any browser on the local network."
 release_note = "1. First TOS 7 release."
-important = "Unlock the Web UI with the operator token stored in /usr/local/motrix-tnas/data/operator-token. Downloaded files are kept in the motrix-tnas/downloads shared folder."
+important = "1. The default operator password is tnastnas for the initial Web UI login; change it immediately afterwards. 2. To download files to a specific shared folder, first grant the Application Group read/write permission on that folder under Settings > Shared Folders; otherwise download tasks will fail due to insufficient access permissions."
 
 [ko-kr]
 name = "Motrix for TNAS"
 auth = "Robert Lee"
 descript = "Motrix는 HTTP, FTP, BitTorrent, 마그넷 링크 등을 지원하는 간결하면서도 기능이 완전한 다운로드 관리자입니다. NAS에 네이티브 서비스로 실행되므로, 로컬 네트워크의 어떤 브라우저에서든 다운로드 작업을 관리하고 실시간 진행 상황과 속도 제한을 확인할 수 있습니다."
 release_note = "1. 첫 TOS 7 릴리스."
-important = "웹 UI를 잠금 해제하려면 /usr/local/motrix-tnas/data/operator-token에 저장된 관리자 토큰을 사용하십시오. 다운로드된 파일은 motrix-tnas/downloads 공유 폴더에 저장됩니다."
+important = "1. 기본 운영자 비밀번호는 tnastnas이며, 웹 관리 인터페이스에 처음 로그인할 때 사용됩니다. 로그인 후 즉시 변경하십시오. 2. 특정 공유 폴더에 파일을 다운로드하려면 먼저 '설정 > 공유 폴더'에서 해당 폴더에 '애플리케이션 그룹' 읽기/쓰기 권한을 부여하십시오. 권한이 없으면 다운로드 작업이 접근 권한 부족으로 실패합니다."
 
 [ja-jp]
 name = "Motrix for TNAS"
 auth = "Robert Lee"
 descript = "Motrix は HTTP、FTP、BitTorrent、マグネットリンクに対応した簡潔で機能mtvのあるダウンロードマネージャーです。NAS 上でネイティブサービスとして動作するため、ローカルネットワーク内のどのブラウザーからもダウンロードタスクの管理、リアルタイム進捗の確認、速度制限の設定ができます。"
 release_note = "1. 最初の TOS 7 リリース。"
-important = "Web UI のロックを解除するには /usr/local/motrix-tnas/data/operator-token に保存された管理者トークンを使用してください。ダウンロードしたファイルは共有フォルダー motrix-tnas/downloads に保存されます。"
+important = "1. 初期オペレーターパスワードは tnastnas です。Web 管理画面への初回ログインに使用し、ログイン後速やかに変更してください。2. 指定した共有フォルダーへダウンロードするには、事前に「設定 > 共有フォルダー」で対象フォルダーに「アプリケーショングループ」の読み取り／書き込み権限を付与してください。未付与の場合、アクセス権限不足によりダウンロードタスクが失敗します。"
 
 [de-de]
 name = "Motrix for TNAS"
 auth = "Robert Lee"
 descript = "Motrix ist ein schlanker, voll funktionsfähiger Download-Manager für HTTP, FTP, BitTorrent, Magnet-Links und mehr. Er läuft als nativer Dienst auf Ihrem NAS, sodass Sie Download-Aufgaben verwalten, den Fortschritt live verfolgen und Geschwindigkeiten begrenzen können – von jedem Browser im lokalen Netzwerk aus."
 release_note = "1. Erste TOS-7-Version."
-important = "Entsperren Sie die Web-Oberfläche mit dem Administrator-Token aus /usr/local/motrix-tnas/data/operator-token. Heruntergeladene Dateien werden im freigegebenen Ordner motrix-tnas/downloads gespeichert."
+important = "1. Das standardmäßige Operator-Passwort lautet tnastnas und wird für die erste Anmeldung an der Web-Verwaltungsoberfläche verwendet; ändern Sie es direkt nach der Anmeldung. 2. Um Dateien in einen bestimmten freigegebenen Ordner herunterzuladen, erteilen Sie diesem Ordner zuerst unter Einstellungen > Freigegebene Ordner die Lese-/Schreibberechtigung für die Anwendungsgruppe. Ohne diese Berechtigung schlagen Download-Aufgaben wegen unzureichender Zugriffsrechte fehl."
 
 [fr-fr]
 name = "Motrix for TNAS"
 auth = "Robert Lee"
 descript = "Motrix est un gestionnaire de téléchargement simple et complet pour HTTP, FTP, BitTorrent, les liens magnet et plus encore. Il fonctionne comme service natif sur votre NAS : vous pouvez gérer vos tâches de téléchargement, suivre la progression en direct et limiter la bande passante depuis n'importe quel navigateur du réseau local."
 release_note = "1. Première version pour TOS 7."
-important = "Déverrouillez l'interface web avec le jeton d'administrateur situé dans /usr/local/motrix-tnas/data/operator-token. Les fichiers téléchargés sont conservés dans le dossier partagé motrix-tnas/downloads."
+important = "1. Le mot de passe opérateur par défaut est tnastnas pour la première connexion à l'interface web ; modifiez-le immédiatement après la connexion. 2. Pour télécharger des fichiers dans un dossier partagé spécifique, attribuez d'abord les droits de lecture/écriture au groupe d'applications sur ce dossier dans Paramètres > Dossiers partagés ; sinon, les tâches de téléchargement échoueront faute d'autorisations suffisantes."
 
 [it-it]
 name = "Motrix for TNAS"
 auth = "Robert Lee"
 descript = "Motrix è un gestore di download semplice e completo per HTTP, FTP, BitTorrent, link magnet e altro ancora. Funziona come servizio nativo sul tuo NAS, così puoi gestire le attività di download, seguire l'avanzamento in tempo reale e impostare limiti di velocità da qualsiasi browser della rete locale."
 release_note = "1. Prima versione per TOS 7."
-important = "Sblocca l'interfaccia web con il token amministratore presente in /usr/local/motrix-tnas/data/operator-token. I file scaricati vengono conservati nella cartella condivisa motrix-tnas/downloads."
+important = "1. La password operatore predefinita è tnastnas per il primo accesso all'interfaccia web; modificarla subito dopo l'accesso. 2. Per scaricare file in una cartella condivisa specifica, concedere prima l'autorizzazione di lettura/scrittura al Gruppo Applicazioni su tale cartella in Impostazioni > Cartelle condivise; in caso contrario le attività di download non riusciranno per insufficienti permessi di accesso."
 
 [es-es]
 name = "Motrix for TNAS"
 auth = "Robert Lee"
 descript = "Motrix es un gestor de descargas sencillo y completo para HTTP, FTP, BitTorrent, enlaces magnéticos y mucho más. Se ejecuta como servicio nativo en su NAS, por lo que puede gestionar tareas de descarga, seguir el progreso en tiempo real y establecer límites de velocidad desde cualquier navegador de la red local."
 release_note = "1. Primera versión para TOS 7."
-important = "Desbloquee la interfaz web con el token de administrador guardado en /usr/local/motrix-tnas/data/operator-token. Los archivos descargados se conservan en la carpeta compartida motrix-tnas/downloads."
+important = "1. La contraseña de operador predeterminada es tnastnas para el primer acceso a la interfaz web; cámbiela inmediatamente después de iniciar sesión. 2. Para descargar archivos en una carpeta compartida específica, conceda primero permisos de lectura/escritura al Grupo de Aplicaciones en esa carpeta desde Configuración > Carpetas compartidas; de lo contrario, las tareas de descarga fallarán por permisos de acceso insuficientes."
 
 [hu-hu]
 name = "Motrix for TNAS"
 auth = "Robert Lee"
 descript = "A Motrix egy letisztult, teljes funkcionalitású letöltéskezelő HTTP, FTP, BitTorrent, magnet linkek és más formátumok támogatásával. Natív szolgáltatásként fut a NAS-on, így a helyi hálózat bármely böngészőjéből kezelheti a letöltési feladatokat, élőben követheti a folyamatot, és szabályozhatja a sebességet."
 release_note = "1. Első TOS 7 kiadás."
-important = "A webes felület feloldásához használja a /usr/local/motrix-tnas/data/operator-token fájlban tárolt rendszergazda tokent. A letöltött fájlok a megosztott motrix-tnas/downloads mappában maradnak."
+important = "1. Az alapértelmezett kezelői jelszó a tnastnas, amely a webes felület első bejelentkezéséhez használatos; a bejelentkezés után azonnal módosítsa. 2. Ha egy adott megosztott mappába szeretne letölteni, először adjon olvasási/írási jogosultságot az Alkalmazáscsoportnak az érintett mappára a Beállítások > Megosztott mappák menüben; ellenkező esetben a letöltési feladatok elégtelen hozzáférési jogosultság miatt sikertelenek lesznek."
 
 [pl-pl]
 name = "Motrix for TNAS"
 auth = "Robert Lee"
 descript = "Motrix to prosty i w pełni funkcjonalny menedżer pobierania dla HTTP, FTP, BitTorrent, linków magnetycznych i nie tylko. Działa jako natywna usługa na Twoim NAS-ie, więc możesz zarządzać zadaniami pobierania, śledzić postęp na żywo i ustawiać limity prędkości z dowolnej przeglądarki w sieci lokalnej."
 release_note = "1. Pierwsze wydanie dla TOS 7."
-important = "Odblokuj interfejs WWW tokenem administratora zapisanym w /usr/local/motrix-tnas/data/operator-token. Pobrane pliki trafiają do udostępnionego folderu motrix-tnas/downloads."
+important = "1. Domyślne hasło operatora to tnastnas, używane przy pierwszym logowaniu do interfejsu WWW; zmień je natychmiast po zalogowaniu. 2. Aby pobierać pliki do określonego folderu udostępnionego, najpierw przyznaj Grupie Aplikacji uprawnienia do odczytu i zapisu dla tego folderu w Ustawienia > Foldery udostępnione; w przeciwnym razie zadania pobierania zakończą się niepowodzeniem z powodu niewystarczających uprawnień dostępu."
 
 [tr-tr]
 name = "Motrix for TNAS"
 auth = "Robert Lee"
 descript = "Motrix; HTTP, FTP, BitTorrent, manyetik bağlantılar ve daha fazlası için sade ve tam donanımlı bir indirme yöneticisidir. NAS'ınızda yerel bir servis olarak çalışır; böylece yerel ağdaki herhangi bir tarayıcıdan indirme görevlerini yönetebilir, ilerlemeyi canlı izleyebilir ve hız sınırları belirleyebilirsiniz."
 release_note = "1. İlk TOS 7 sürümü."
-important = "Web arayüzünü /usr/local/motrix-tnas/data/operator-token içinde saklanan yönetici belirteciyle açın. İndirilen dosyalar paylaşılan motrix-tnas/downloads klasöründe saklanır."
+important = "1. Varsayılan operatör parolası tnastnas olup web yönetim arayüzüne ilk giriş için kullanılır; giriş yaptıktan hemen sonra değiştirin. 2. Belirli bir paylaşılan klasöre indirme yapmak için önce Ayarlar > Paylaşılan Klasörler bölümünde ilgili klasöre Uygulama Grubu için okuma/yazma izni verin; aksi hâlde indirme görevleri yetersiz erişim izni nedeniyle başarısız olur."
 
 [ru-ru]
 name = "Motrix for TNAS"
 auth = "Robert Lee"
 descript = "Motrix — простой и многофункциональный менеджер загрузок для HTTP, FTP, BitTorrent, магнитных ссылок и не только. Он работает как нативная служба на вашем NAS, поэтому вы можете управлять заданиями, следить за прогрессом в реальном времени и задавать лимиты скорости из любого браузера локальной сети."
 release_note = "1. Первый выпуск для TOS 7."
-important = "Разблокируйте веб-интерфейс токеном администратора из файла /usr/local/motrix-tnas/data/operator-token. Загруженные файлы хранятся в общей папке motrix-tnas/downloads."
+important = "1. Пароль оператора по умолчанию — tnastnas; он используется при первом входе в веб-интерфейс, и его следует сразу изменить. 2. Чтобы загружать файлы в конкретную общую папку, сначала предоставьте группе приложений права чтения и записи на эту папку в разделе «Настройки > Общие папки»; иначе задачи загрузки завершатся ошибкой из-за недостаточных прав доступа."
 
 [pt-pt]
 name = "Motrix for TNAS"
 auth = "Robert Lee"
 descript = "O Motrix é um gestor de transferências simples e completo para HTTP, FTP, BitTorrent, ligações magnéticas e muito mais. Funciona como serviço nativo no seu NAS, permitindo gerir tarefas, acompanhar o progresso em direto e definir limites de velocidade a partir de qualquer navegador da rede local."
 release_note = "1. Primeira versão para o TOS 7."
-important = "Desbloqueie a interface web com o token de administrador guardado em /usr/local/motrix-tnas/data/operator-token. Os ficheiros transferidos ficam na pasta partilhada motrix-tnas/downloads."
+important = "1. A palavra-passe de operador predefinida é tnastnas, utilizada no primeiro acesso à interface web; altere-a imediatamente após iniciar sessão. 2. Para transferir ficheiros para uma pasta partilhada específica, conceda primeiro ao Grupo de Aplicações permissões de leitura/escrita nessa pasta em Definições > Pastas Partilhadas; caso contrário, as tarefas de transferência falharão por permissões de acesso insuficientes."
 
 [cs-cz]
 name = "Motrix for TNAS"
 auth = "Robert Lee"
 descript = "Motrix je jednoduchý a plně funkční správce stahování pro HTTP, FTP, BitTorrent, magnetické odkazy a další. Běží jako nativní služba na vašem NAS, takže můžete spravovat stahovací úlohy, sledovat průběh v reálném čase a nastavovat limity rychlosti z libovolného prohlížeče v místní síti."
 release_note = "1. První vydání pro TOS 7."
-important = "Odemykání webového rozhraní provedete tokenem správce z /usr/local/motrix-tnas/data/operator-token. Stažené soubory se ukládají do sdílené složky motrix-tnas/downloads."
+important = "1. Výchozí heslo operátora je tnastnas pro první přihlášení do webového rozhraní; ihned po přihlášení jej změňte. 2. Chcete-li stahovat soubory do konkrétní sdílené složky, nejprve udělte skupině Aplikace práva pro čtení a zápis k této složce v nabídce Nastavení > Sdílené složky; jinak stahovací úlohy selžou z důvodu nedostatečných přístupových oprávnění."
 
 [da-dk]
 name = "Motrix for TNAS"
 auth = "Robert Lee"
 descript = "Motrix er en enkel og komplet downloadmanager til HTTP, FTP, BitTorrent, magnetlinks og meget mere. Den kører som en indbygget tjeneste på din NAS, så du kan administrere downloadopgaver, følge fremdriften i realtid og sætte hastighedsgrænser fra enhver browser på det lokale netværk."
 release_note = "1. Første TOS 7-udgivelse."
-important = "Lås webgrænsefladen op med administrator-token fra /usr/local/motrix-tnas/data/operator-token. Downloadede filer gemmes i den delte mappe motrix-tnas/downloads."
+important = "1. Standardoperatoradgangskoden er tnastnas til første login på webgrænsefladen; skift den straks efter login. 2. For at downloade filer til en bestemt delt mappe skal du først give applikationsgruppen læse-/skriveadgang til mappen under Indstillinger > Delte mapper; ellers fejler downloadopgaver på grund af utilstrækkelige adgangsrettigheder."
 
 [nl-nl]
 name = "Motrix for TNAS"
 auth = "Robert Lee"
 descript = "Motrix is een eenvoudige en volwaardige downloadmanager voor HTTP, FTP, BitTorrent, magnetische links en meer. De applicatie draait als native dienst op je NAS, zodat je vanuit elke browser in het lokale netwerk taken kunt beheren, de voortgang live kunt volgen en snelheidslimieten kunt instellen."
 release_note = "1. Eerste TOS 7-release."
-important = "Ontgrendel de webinterface met het beheerders-token in /usr/local/motrix-tnas/data/operator-token. Gedownloade bestanden worden opgeslagen in de gedeelde map motrix-tnas/downloads."
+important = "1. Het standaard operatorwachtwoord is tnastnas voor de eerste aanmelding in de webinterface; wijzig het direct na aanmelden. 2. Om bestanden naar een specifieke gedeelde map te downloaden, verleen eerst de Toepassingsgroep lees-/schrijfrechten op die map via Instellingen > Gedeelde mappen; anders mislukken downloadtaken door onvoldoende toegangsrechten."
 
 [nb-no]
 name = "Motrix for TNAS"
 auth = "Robert Lee"
 descript = "Motrix er en enkel og komplett nedlastingsbehandler for HTTP, FTP, BitTorrent, magnetlenker og mer. Den kjører som en innebygd tjeneste på NAS-en, slik at du kan administrere nedlastingsoppgaver, følge fremdriften i sanntid og sette hastighetsgrenser fra hvilken som helst nettleser i det lokale nettet."
 release_note = "1. Første TOS 7-utgivelse."
-important = "Lås opp webgrensesnittet med administrator-tokenet i /usr/local/motrix-tnas/data/operator-token. Nedlastede filer lagres i den delte mappen motrix-tnas/downloads."
+important = "1. Standard operatørpassord er tnastnas for første innlogging i webgrensesnittet; endre det umiddelbart etter innlogging. 2. For å laste ned filer til en bestemt delt mappe må du først gi Applikasjonsgruppen lese-/skriverettigheter på mappen under Innstillinger > Delte mapper; ellers vil nedlastingsoppgaver feile på grunn av utilstrekkelige tilgangsrettigheter."
 
 [sv-se]
 name = "Motrix for TNAS"
 auth = "Robert Lee"
 descript = "Motrix är en enkel och komplett nedladdningshanterare för HTTP, FTP, BitTorrent, magnetlänkar och mer. Den körs som en inbyggd tjänst på din NAS, så att du kan hantera nedladdningsuppgifter, följa förloppet i realtid och ange hastighetsgränser från valfri webbläsare i det lokala nätverket."
 release_note = "1. Första TOS 7-utgåvan."
-important = "Lås upp webbgränssnittet med administratörstoken från /usr/local/motrix-tnas/data/operator-token. Nedladdade filer lagras i den delade mappen motrix-tnas/downloads."
+important = "1. Standardlösenordet för operatören är tnastnas för första inloggningen i webbgränssnittet; ändra det direkt efter inloggning. 2. För att ladda ner filer till en specifik delad mapp måste du först ge Applikationsgruppen läs-/skrivbehörighet för mappen under Inställningar > Delade mappar; annars misslyckas nedladdningsuppgifterna på grund av otillräckliga åtkomsträttigheter."
 
 [el-gr]
 name = "Motrix for TNAS"
 auth = "Robert Lee"
 descript = "Το Motrix είναι ένας καθαρός και πλήρως λειτουργικός διαχειριστής λήψεων για HTTP, FTP, BitTorrent, μαγνητικούς συνδέσμους και πολλά άλλα. Εκτελείται ως εγγενές υπηρεσία στο NAS σας, ώστε να διαχειρίζεστε εργασίες λήψης, να παρακολουθείτε την πρόοδο σε πραγματικό χρόνο και να ορίζετε όρια ταχύτητας από οποιοδήποτε πρόγραμμα περιήγησης στο τοπικό δίκτυο."
 release_note = "1. Πρώτη έκδοση για TOS 7."
-important = "Ξεκλειδώστε τη διεπαφή ιστού με το διαχειριστικό διακριτικό στο /usr/local/motrix-tnas/data/operator-token. Τα ληφθέντα αρχεία αποθηκεύονται στον κοινόχρηστο φάκελο motrix-tnas/downloads."
+important = "1. Ο προεπιλεγμένος κωδικός χειριστή είναι tnastnas για την πρώτη σύνδεση στη διεπαφή ιστού· αλλάξτε τον αμέσως μετά τη σύνδεση. 2. Για τη λήψη αρχείων σε συγκεκριμένο κοινόχρηστο φάκελο, χορηγήστε πρώτα δικαιώματα ανάγνωσης/εγγραφής στην Ομάδα Εφαρμογών για τον εν λόγω φάκελο από τις Ρυθμίσεις > Κοινόχρηστοι Φάκελοι· διαφορετικά οι εργασίες λήψης θα αποτύχουν λόγω ανεπαρκών δικαιωμάτων πρόσβασης."
 
 [ro-ro]
 name = "Motrix for TNAS"
 auth = "Robert Lee"
 descript = "Motrix este un manager de descărcări simplu și complet pentru HTTP, FTP, BitTorrent, linkuri magnetice și multe altele. Rulează ca serviciu nativ pe NAS-ul dvs., astfel încât puteți gestiona sarcini de descărcare, urmări progresul în timp real și seta limite de viteză din orice browser din rețeaua locală."
 release_note = "1. Prima versiune pentru TOS 7."
-important = "Deblochați interfața web cu tokenul de administrator din /usr/local/motrix-tnas/data/operator-token. Fișierele descărcate sunt păstrate în folderul partajat motrix-tnas/downloads."
+important = "1. Parola implicită a operatorului este tnastnas pentru prima autentificare în interfața web; modificați-o imediat după autentificare. 2. Pentru a descărca fișiere într-un anumit folder partajat, acordați mai întâi grupului de aplicații permisiuni de citire/scriere pentru acel folder în Setări > Foldere partajate; în caz contrar, sarcinile de descărcare vor eșua din cauza permisiunilor de acces insuficiente."
 
 [th-th]
 name = "Motrix for TNAS"
 auth = "Robert Lee"
 descript = "Motrix เป็นตัวจัดการดาวน์โหลดที่เรียบง่ายและมีความสามารถครบถ้วน รองรับ HTTP, FTP, BitTorrent, ลิงก์แม่เหล็ก และอื่น ๆ แอปทำงานเป็นบริการแบบเนทีฟบน NAS ของคุณ จึงจัดการงานดาวน์โหลด ดูความคืบหน้าแบบเรียลไทม์ และกำหนดขีดจำกัดความเร็วได้จากเบราว์เซอร์ใดก็ได้ในเครือข่ายท้องถิ่น"
 release_note = "1. รุ่นแรกสำหรับ TOS 7"
-important = "ปลดล็อกหน้าเว็บด้วยโทเค็นผู้ดูแลระบบใน /usr/local/motrix-tnas/data/operator-token ไฟล์ที่ดาวน์โหลดจะถูกเก็บไว้ในโฟลเดอร์แชร์ motrix-tnas/downloads"
+important = "1. รหัสผ่านผู้ปฏิบัติการเริ่มต้นคือ tnastnas สำหรับการเข้าสู่ระบบครั้งแรกของหน้าเว็บ แนะนำให้เปลี่ยนรหัสผ่านทันทีหลังเข้าสู่ระบบ 2. หากต้องการดาวน์โหลดไฟล์ไปยังโฟลเดอร์แชร์ที่กำหนด ให้กำหนดสิทธิ์อ่าน/เขียนให้กับ 'กลุ่มแอปพลิเคชัน' บนโฟลเดอร์นั้นในเมนู 'การตั้งค่า > โฟลเดอร์แชร์' ก่อน มิฉะนั้นงานดาวน์โหลดจะล้มเหลวเนื่องจากสิทธิ์การเข้าถึงไม่เพียงพอ"
 
 [vi-vn]
 name = "Motrix for TNAS"
 auth = "Robert Lee"
 descript = "Motrix là trình quản lý tải xuống gọn gàng và đầy đủ tính năng cho HTTP, FTP, BitTorrent, liên kết từ tính và nhiều hơn nữa. Ứng dụng chạy như một dịch vụ gốc trên NAS của bạn, nhờ đó bạn có thể quản lý tác vụ tải xuống, theo dõi tiến độ theo thời gian thực và đặt giới hạn tốc độ từ mọi trình duyệt trong mạng nội bộ."
 release_note = "1. Bản phát hành TOS 7 đầu tiên."
-important = "Mở khóa giao diện web bằng mã quản trị lưu tại /usr/local/motrix-tnas/data/operator-token. Các tệp đã tải xuống được giữ trong thư mục dùng chung motrix-tnas/downloads."
+important = "1. Mật khẩu toán tử mặc định là tnastnas, dùng để đăng nhập lần đầu vào giao diện web; hãy đổi mật khẩu ngay sau khi đăng nhập. 2. Để tải tệp vào một thư mục dùng chung cụ thể, trước tiên hãy cấp quyền đọc/ghi cho Nhóm Ứng dụng trên thư mục đó trong Cài đặt > Thư mục dùng chung; nếu không, tác vụ tải xuống sẽ thất bại do quyền truy cập không đủ."
 
 [id-id]
 name = "Motrix for TNAS"
 auth = "Robert Lee"
 descript = "Motrix adalah pengelola unduhan yang ringkas yeti lengkap untuk HTTP, FTP, BitTorrent, tautan magnet, dan lainnya. Ia berjalan sebagai layanan bawaan pada NAS Anda, sehingga Anda dapat mengelola tugas unduhan, memantau kemajuan secara langsung, dan menetapkan batas kecepatan dari peramban mana pun di jaringan lokal."
 release_note = "1. Rilis TOS 7 pertama."
-important = "Buka antarmuka web dengan token administrator yang tersimpan di /usr/local/motrix-tnas/data/operator-token. Berkas yang diunduh disimpan di folder bersama motrix-tnas/downloads."
+important = "1. Kata sandi operator bawaan adalah tnastnas untuk login pertama pada antarmuka web; ubah segera setelah login. 2. Untuk mengunduh berkas ke folder bersama tertentu, berikan izin baca/tulis kepada Grup Aplikasi pada folder tersebut melalui Pengaturan > Folder Bersama terlebih dahulu; jika tidak, tugas unduhan akan gagal karena hak akses tidak memadai."
 
 [ar-sa]
 name = "Motrix for TNAS"
 auth = "Robert Lee"
 descript = "Motrix هو مدير تنزيل بسيط وكامل المزايا يدعم HTTP وFTP وBitTorrent وروابط Magnet والمزيد. يعمل كخدمة أصلية على جهاز NAS الخاص بك، مما يتيح لك إدارة مهام التنزيل ومتابعة التقدم مباشرة وضبط حدود السرعة من أي متصفح داخل الشبكة المحلية."
 release_note = "1. إصدار TOS 7 الأول."
-important = "افتح واجهة الويب باستخدام رمز المشرف الموجود في /usr/local/motrix-tnas/data/operator-token. تُحفظ الملفات المنزَّلة في المجلد المشترك motrix-tnas/downloads."
+important = "1. كلمة مرور المشغّل الافتراضية هي tnastnas للدخول الأول إلى واجهة الويب، ويُوصى بتغييرها فور تسجيل الدخول. 2. لتنزيل الملفات إلى مجلد مشترك محدد، امنح مجموعة التطبيقات صلاحيات القراءة والكتابة على ذلك المجلد من الإعدادات > المجلدات المشتركة أولاً؛ وإلا ستفشل مهام التنزيل بسبب عدم كفاية صلاحيات الوصول."
 
 [he-il]
 name = "Motrix for TNAS"
 auth = "Robert Lee"
 descript = "Motrix הוא מנהל הורדות פשוט ומלא שמאפיינים עבור HTTP, FTP, BitTorrent, קישורי מגנט ועוד. הוא פועל כשירות מובנה ב-NAS שלך, כך שניתן לנהל משימות הורדה, לעקוב אחר ההתקדמות בזמן אמת ולהגדיר מגבלות מהירות מכל דפדפן ברשת המקומית."
 release_note = "1. הגרסה הראשונה עבור TOS 7."
-important = "יש לפתוח את ממשק האינטרנט באמצעות אסימון המנהל שב-/usr/local/motrix-tnas/data/operator-token. הקבצים שהורדו נשמרים בתיקייה המשותפת motrix-tnas/downloads."
+important = "1. סיסמת המפעיל ברירת המחדל היא tnastnas לכניסה הראשונה לממשק האינטרנט; מומלץ לשנותה מיד לאחר ההתחברות. 2. כדי להוריד קבצים לתיקייה משותפת מסוימת, יש להעניק תחילה לקבוצת היישומים הרשאות קריאה/כתיבה על תיקייה זו בהגדרות > תיקיות משותפות; אחרת משימות ההורדה ייכשלו עקב חוסר בהרשאות גישה."
