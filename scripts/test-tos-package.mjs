@@ -18,7 +18,9 @@ import {
   mkdir,
   mkdtemp,
   readFile,
+  readlink,
   rm,
+  symlink,
   writeFile,
 } from 'node:fs/promises'
 import os from 'node:os'
@@ -1097,30 +1099,52 @@ test('nginx route fragment proxies the path to the server port', async () => {
   )
 })
 
-test('postinst installs the nginx route and postrm removes it', async () => {
+test('postinst installs the nginx route via the shared guard and postrm removes it', async () => {
   const postinst = await readFile(
     path.join(PACKAGING_DIR, 'DEBIAN/postinst'),
     'utf8'
   )
   assert.match(
     postinst,
-    /NGINX_INCLUDED="\/etc\/nginx\/conf\.d\/\$\{APPID\}\.conf"/,
-    'postinst must install the fragment into the nginx include directory'
+    /ensure-nginx-route/,
+    'postinst must delegate to the shared nginx route guard'
+  )
+  assert.ok(
+    !/ln -s "\$\{NGINX_ROUTE\}"/.test(postinst),
+    'postinst must not duplicate the symlink logic'
+  )
+  const guard = await readFile(
+    path.join(PACKAGING_DIR, 'bin/ensure-nginx-route'),
+    'utf8'
   )
   assert.match(
-    postinst,
-    /ln -s "\$\{NGINX_ROUTE\}" "\$\{NGINX_INCLUDED\}"/,
-    'postinst must symlink the payload fragment like platform-managed apps'
+    guard,
+    /NGINX_INCLUDED="\$\{MOTRIX_NGINX_INCLUDED:-\/etc\/nginx\/conf\.d\/\$\{APPID\}\.conf\}"/,
+    'guard must install the fragment into the nginx include directory'
   )
   assert.match(
-    postinst,
+    guard,
+    /ln -sfn "\$\{NGINX_ROUTE\}" "\$\{NGINX_INCLUDED\}"/,
+    'guard must symlink the payload fragment like platform-managed apps'
+  )
+  assert.match(
+    guard,
     /nginx -t/,
-    'postinst must validate nginx config before reloading'
+    'guard must validate nginx config before reloading'
   )
   assert.match(
-    postinst,
+    guard,
     /rm -f "\$\{NGINX_INCLUDED\}"/,
     'a failed validation must roll the fragment back'
+  )
+  const unit = await readFile(
+    path.join(PACKAGING_DIR, 'init.d', `${APPID}.service`),
+    'utf8'
+  )
+  assert.match(
+    unit,
+    /^ExecStartPre=\+\/usr\/local\/motrix-tnas\/bin\/ensure-nginx-route$/m,
+    'the unit must run the route guard as root on every service start'
   )
   const postrm = await readFile(
     path.join(PACKAGING_DIR, 'DEBIAN/postrm'),
@@ -1381,6 +1405,131 @@ test('build-account sanitisation keeps tar checksums valid and credits intact', 
     cleaned.buffer.toString('latin1'),
     '/home/xxxxxxxxxx/.cargo/registry\0Robert Lee <a@b.c>\0'
   )
+})
+
+let bashSymlinkSupported
+function supportsBashSymlink() {
+  if (bashSymlinkSupported !== undefined) return bashSymlinkSupported
+  const probe = spawnSync(
+    'bash',
+    ['-c', 'd=$(mktemp -d) && ln -s "$d/a" "$d/b" && rm -f "$d/b" && rmdir "$d"'],
+    { encoding: 'utf8' }
+  )
+  bashSymlinkSupported = probe.status === 0
+  return bashSymlinkSupported
+}
+
+/**
+ * Run the real nginx route guard against a disposable include directory with
+ * a stub nginx binary so the test observes symlink creation and reloads
+ * without touching the host's nginx.
+ *
+ * initial: "missing" | "correct" | "stale"
+ */
+async function runNginxRouteGuard({ initial = 'missing', nginxTestOk = true } = {}) {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'tos-route-'))
+  try {
+    const includeDir = path.join(root, 'conf.d')
+    await mkdir(includeDir, { recursive: true })
+    const route = path.join(root, 'motrix-tnas.conf')
+    await writeFile(route, '# packaged route\n')
+    const included = path.join(includeDir, 'motrix-tnas.conf')
+    const stale = path.join(root, 'stale.conf')
+    await writeFile(stale, '# stale route\n')
+    if (initial === 'correct') await symlink(route, included)
+    else if (initial === 'stale') await symlink(stale, included)
+
+    const marker = path.join(root, 'reloaded')
+    const nginxStub = path.join(root, 'nginx')
+    await writeFile(
+      nginxStub,
+      [
+        '#!/bin/bash',
+        'case "$*" in',
+        '  "-t") exit "${NGINX_STUB_TEST_OK:-0}" ;;',
+        '  "-s reload") printf "reload\\n" >> "${NGINX_STUB_MARKER}" ;;',
+        'esac',
+        'exit 0',
+        '',
+      ].join('\n'),
+      { mode: 0o755 }
+    )
+
+    const guardSource = await readFile(
+      path.join(PACKAGING_DIR, 'bin/ensure-nginx-route'),
+      'utf8'
+    )
+    const guardPath = path.join(root, 'ensure-nginx-route')
+    await writeFile(guardPath, guardSource, { mode: 0o755 })
+    const result = spawnSync('bash', [toBashPath(guardPath)], {
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        PATH: `${root}${path.delimiter}${process.env.PATH}`,
+        MOTRIX_NGINX_ROUTE: toBashPath(route),
+        MOTRIX_NGINX_INCLUDED: toBashPath(included),
+        NGINX_STUB_MARKER: toBashPath(marker),
+        NGINX_STUB_TEST_OK: nginxTestOk ? '0' : '1',
+      },
+    })
+    let linkTarget = null
+    try {
+      linkTarget = await readlink(included)
+    } catch {}
+    let reloaded = 0
+    try {
+      reloaded = (await readFile(marker, 'utf8')).trim().split('\n').length
+    } catch {}
+    return {
+      status: result.status,
+      stdout: result.stdout,
+      stderr: result.stderr,
+      linkTarget,
+      reloaded,
+    }
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+}
+
+test('the nginx route guard restores a missing or stale symlink without blocking startup', async () => {
+  if (!supportsBashSymlink()) {
+    console.log(
+      '  # skipped: this host cannot create symlinks; the Linux target runs the behavioural checks'
+    )
+    return
+  }
+  const restored = await runNginxRouteGuard({ initial: 'missing' })
+  assert.equal(
+    restored.status,
+    0,
+    `guard failed: ${restored.error ?? restored.stderr}`
+  )
+  assert.ok(
+    restored.linkTarget && restored.linkTarget.endsWith('motrix-tnas.conf'),
+    `a missing symlink must be recreated, got: ${restored.linkTarget}`
+  )
+  assert.equal(restored.reloaded, 1, 'nginx must be reloaded after a rebuild')
+
+  const untouched = await runNginxRouteGuard({ initial: 'correct' })
+  assert.equal(untouched.status, 0)
+  assert.equal(untouched.reloaded, 0, 'a correct symlink must not reload nginx')
+
+  const repaired = await runNginxRouteGuard({ initial: 'stale' })
+  assert.equal(repaired.status, 0)
+  assert.ok(
+    !repaired.linkTarget.endsWith('stale.conf'),
+    'a stale symlink must be replaced'
+  )
+  assert.equal(repaired.reloaded, 1, 'nginx must be reloaded after a repair')
+
+  const rolledBack = await runNginxRouteGuard({
+    initial: 'missing',
+    nginxTestOk: false,
+  })
+  assert.equal(rolledBack.status, 0, 'a bad nginx config must not block Motrix')
+  assert.equal(rolledBack.linkTarget, null, 'a failed include must be rolled back')
+  assert.equal(rolledBack.reloaded, 0, 'nginx must not be reloaded when validation fails')
 })
 
 if (

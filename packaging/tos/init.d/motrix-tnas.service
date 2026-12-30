@@ -13,6 +13,10 @@ User=motrix-tnas
 # "Failed to determine group credentials" (status 216/GROUP). Without it
 # systemd uses the primary group the platform assigned to the account.
 WorkingDirectory=/usr/local/motrix-tnas
+# TOS regenerates /etc/nginx/conf.d on boot without recreating third-party deb
+# route fragments. The "+" prefix runs this guard as root (outside User= and
+# ProtectSystem=full) so the /v2/proxy/motrix-tnas/ channel survives a reboot.
+ExecStartPre=+/usr/local/motrix-tnas/bin/ensure-nginx-route
 ExecStart=/usr/local/motrix-tnas/bin/motrix-tnas
 EnvironmentFile=/usr/local/motrix-tnas/motrix-tnas.env
 TimeoutStartSec=60

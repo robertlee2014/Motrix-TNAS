@@ -1,0 +1,65 @@
+#!/bin/bash
+# Idempotent nginx route guard for the TOS platform proxy channel.
+#
+# TOS regenerates /etc/nginx/conf.d on boot (nginx_prepare) and each
+# platform-managed app recreates its own symlink. Third-party deb apps are not
+# in that registry, so a reboot can silently drop our route fragment. Without
+# it, /v2/proxy/motrix-tnas/ falls through to the platform's regex
+# "location ~ ^/v2/(.*)" and returns the TOS login JSON ("please login")
+# instead of the Motrix Web UI.
+#
+# Called as root from ExecStartPre=+ on every service start (and from
+# postinst). When the symlink is already correct it does nothing, so a normal
+# restart never reloads nginx. Only a missing or stale link triggers a rebuild
+# plus a validated reload. Any failure is reported but never blocks the Motrix
+# service from starting.
+set -u
+
+APPID="motrix-tnas"
+APP_DIR="/usr/local/${APPID}"
+NGINX_ROUTE="${MOTRIX_NGINX_ROUTE:-${APP_DIR}/nginx/${APPID}.conf}"
+NGINX_INCLUDED="${MOTRIX_NGINX_INCLUDED:-/etc/nginx/conf.d/${APPID}.conf}"
+INCLUDE_DIR="$(dirname "${NGINX_INCLUDED}")"
+
+if [ ! -f "${NGINX_ROUTE}" ]; then
+    echo "${APPID}: nginx route source missing at ${NGINX_ROUTE}" >&2
+    exit 0
+fi
+if [ ! -d "${INCLUDE_DIR}" ]; then
+    echo "${APPID}: nginx include directory missing at ${INCLUDE_DIR}" >&2
+    exit 0
+fi
+
+# Fast path: the exact symlink is present. No reload needed.
+if [ -L "${NGINX_INCLUDED}" ] &&
+    [ "$(readlink "${NGINX_INCLUDED}")" = "${NGINX_ROUTE}" ]; then
+    exit 0
+fi
+
+# Remove any ad-hoc probe fragment from earlier manual testing so there is
+# exactly one include for this app.
+rm -f "${INCLUDE_DIR}/${APPID}-probe.conf" 2>/dev/null || true
+
+if ! ln -sfn "${NGINX_ROUTE}" "${NGINX_INCLUDED}" 2>/dev/null; then
+    echo "${APPID}: failed to create nginx route symlink ${NGINX_INCLUDED}" >&2
+    exit 0
+fi
+
+if ! command -v nginx > /dev/null 2>&1; then
+    exit 0
+fi
+
+if nginx -t > /dev/null 2>&1; then
+    nginx -s reload 2>/dev/null || true
+    echo "${APPID}: restored nginx route ${NGINX_INCLUDED} -> ${NGINX_ROUTE}"
+else
+    # Never leave a broken include behind: roll back our fragment and restore
+    # the previous platform nginx state.
+    rm -f "${NGINX_INCLUDED}" 2>/dev/null || true
+    if nginx -t > /dev/null 2>&1; then
+        nginx -s reload 2>/dev/null || true
+    fi
+    echo "${APPID}: nginx route failed validation, rolled back" >&2
+fi
+
+exit 0

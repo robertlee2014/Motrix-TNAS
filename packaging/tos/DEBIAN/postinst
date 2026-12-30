@@ -89,27 +89,14 @@ fi
 
 # Install the platform nginx route so the UI is reachable through the platform
 # proxy channel (/v2/proxy/motrix-tnas/) and the portal route (/motrix-tnas/),
-# as well as directly on port 16802. The source file ships inside the payload;
-# symlink it into the include directory owned by the platform nginx, matching
-# the layout of platform-managed apps (Jackett, FileBrowserQuantum, Jellyfin).
-# Do not reload a broken configuration: validate first, and never let a
-# missing/non-TOS nginx abort the package install.
-NGINX_ROUTE="${APP_DIR}/nginx/${APPID}.conf"
-NGINX_INCLUDED="/etc/nginx/conf.d/${APPID}.conf"
-# Remove any ad-hoc probe fragment from earlier manual testing so there is
-# exactly one include for this app.
-rm -f "/etc/nginx/conf.d/${APPID}-probe.conf" 2>/dev/null || true
-if [ -f "${NGINX_ROUTE}" ] && command -v nginx > /dev/null 2>&1; then
-    rm -f "${NGINX_INCLUDED}" 2>/dev/null || true
-    ln -s "${NGINX_ROUTE}" "${NGINX_INCLUDED}" 2>/dev/null || true
-    if nginx -t > /dev/null 2>&1; then
-        nginx -s reload 2>/dev/null || true
-    else
-        # Roll back our fragment so a bad include never breaks the platform.
-        rm -f "${NGINX_INCLUDED}" 2>/dev/null || true
-        nginx -t > /dev/null 2>&1 && nginx -s reload 2>/dev/null || true
-        echo "${APPID}: nginx route failed validation, skipped" >&2
-    fi
+# as well as directly on port 16802. Delegate to the idempotent route guard
+# shared with ExecStartPre=+ so install and boot-time recovery use one
+# implementation. A bad include is rolled back; nginx issues never abort the
+# package install.
+if [ -x "${APP_DIR}/bin/ensure-nginx-route" ]; then
+    "${APP_DIR}/bin/ensure-nginx-route"
+else
+    echo "${APPID}: nginx route guard missing at ${APP_DIR}/bin/ensure-nginx-route" >&2
 fi
 
 case "$1" in

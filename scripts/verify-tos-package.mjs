@@ -490,6 +490,12 @@ export async function verifyTosPayload({
     if (new RegExp(`^Group=`, 'm').test(unit))
       fail('systemd unit must not set Group (the platform creates no group)')
     if (!/^ExecStart=/m.test(unit)) fail('systemd unit has no ExecStart')
+    if (
+      !/^ExecStartPre=\+\/usr\/local\/motrix-tnas\/bin\/ensure-nginx-route$/m.test(
+        unit
+      )
+    )
+      fail('systemd unit must restore the nginx route as root via ExecStartPre=+')
     if (!/^ProtectSystem=(strict|full)$/m.test(unit))
       fail('systemd unit must set ProtectSystem=strict or ProtectSystem=full')
     if (!/^StartLimitIntervalSec=/m.test(unit))
@@ -650,6 +656,7 @@ export async function verifyTosPayload({
       ['depends/node/bin/node', 'the bundled Node.js runtime'],
       ['depends/server/bin/aria2c', 'the bundled aria2 engine'],
       ['bin/' + appid, 'the launcher'],
+      ['bin/ensure-nginx-route', 'the nginx route guard'],
     ]) {
       const info = await fileInfo(path.join(payloadRoot, member))
       if (info && !(info.mode & 0o111)) fail(`${label} is not executable`)

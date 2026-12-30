@@ -396,6 +396,11 @@ export async function prepareTosProject({
       path.join(payload, 'bin', appid)
     )
     await chmod(path.join(payload, 'bin', appid), 0o755)
+    await cp(
+      path.join(PACKAGING_DIR, 'bin', 'ensure-nginx-route'),
+      path.join(payload, 'bin', 'ensure-nginx-route')
+    )
+    await chmod(path.join(payload, 'bin', 'ensure-nginx-route'), 0o755)
 
     // --- Server application ---------------------------------------------
     await cp(source, path.join(payload, 'depends/server'), {

@@ -111,6 +111,7 @@ copy_into_payload "images/icons/${APPID}.svg"
 copy_into_payload "init.d/${APPID}.service"
 copy_into_payload "nginx/${APPID}.conf"
 copy_into_payload "bin/${APPID}"
+copy_into_payload "bin/ensure-nginx-route"
 
 # The lifecycle scripts belong to DEBIAN/, not to the payload tree.
 for script in control preinst postinst prerm postrm; do
@@ -122,7 +123,7 @@ for script in control preinst postinst prerm postrm; do
     cp -p "${source}" "${CONTROL}/${script}"
     chmod 755 "${CONTROL}/${script}"
 done
-chmod 755 "${PAYLOAD}/bin/${APPID}"
+chmod 755 "${PAYLOAD}/bin/${APPID}" "${PAYLOAD}/bin/ensure-nginx-route"
 chmod 644 "${CONTROL}/control"
 
 # The packaged metadata must declare the architecture of the device.
