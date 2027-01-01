@@ -504,6 +504,30 @@ test('the shipped packaging files satisfy every check', async () => {
   }
 })
 
+test('the packaged version tracks the upstream package version', async () => {
+  const upstream = JSON.parse(
+    await readFile(path.join(REPOSITORY_ROOT, 'package.json'), 'utf8')
+  )
+  const config = JSON.parse(
+    await readFile(path.join(PACKAGING_DIR, 'config.ini'), 'utf8')
+  )
+  const control = await readFile(
+    path.join(PACKAGING_DIR, 'DEBIAN/control'),
+    'utf8'
+  )
+  const controlVersion = /^Version:\s*(.+)$/m.exec(control)?.[1]?.trim()
+  assert.equal(
+    config.version,
+    upstream.version,
+    'config.ini version must match upstream package.json after an upstream sync'
+  )
+  assert.equal(
+    controlVersion,
+    upstream.version,
+    'DEBIAN/control Version must match upstream package.json'
+  )
+})
+
 test('the device-side rebuild script is runnable on the TNAS device', async () => {
   const script = path.join(
     REPOSITORY_ROOT,
