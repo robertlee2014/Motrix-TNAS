@@ -2512,7 +2512,11 @@ async function initializeMainProcess(): Promise<void> {
       },
       (candidate) => resolveVerifiedFfmpeg(platform.userDataDir, candidate)
     )
-  const segmentAria2Client = new Aria2SegmentClient(rpcClient, adapter)
+  const segmentAria2Client = new Aria2SegmentClient(
+    rpcClient,
+    adapter,
+    () => settingsManager.get().engine.performanceProfile
+  )
   segmentClient = segmentAria2Client
   const transfers = createPageTransfers({
     taskManager,
@@ -3034,6 +3038,7 @@ async function initializeMainProcess(): Promise<void> {
     natManager,
     trackerManager,
     engineAdapter: adapter,
+    appliedDownloadProxyPolicy,
     motrixDatabase: motrixDb,
     geoipManager,
     pluginRegistry,

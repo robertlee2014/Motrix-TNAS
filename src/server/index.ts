@@ -801,6 +801,8 @@ async function main() {
     rpcClient,
     adapter,
     tempDir: runtimeDirectories.tempDir,
+    getPerformanceProfile: () =>
+      settingsManager.get().engine.performanceProfile,
     detectFfmpeg: detectServerFfmpeg,
   })
   const sessionManager = new SessionManager(
@@ -1502,6 +1504,7 @@ async function main() {
     geoipManager: activeGeoipManager,
     trackerManager,
     engineAdapter: adapter,
+    appliedDownloadProxyPolicy,
     motrixDatabase: db,
     notificationCenter,
     pluginRegistry,
